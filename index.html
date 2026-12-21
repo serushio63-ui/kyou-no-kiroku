@@ -27,7 +27,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;mar
 label{display:grid;gap:4px;font-size:14px;color:var(--sub)}
 .full{grid-column:1/-1}
 input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
-textarea{min-height:72px;resize:vertical}
+textarea{min-height:160px;resize:vertical}
 input:focus-visible,textarea:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .send{display:flex;align-items:center;justify-content:center;min-height:56px;margin:22px 0 8px;border-radius:14px;background:var(--acc);color:#fff;font-size:19px;font-weight:700;text-decoration:none}
 .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -57,8 +57,8 @@ small{color:var(--sub)}
 <label>就寝<input id="sleep" type="time"></label>
 <label>作業（分）<input id="work" type="number" inputmode="numeric" min="0" step="5"></label>
 <label>勉強（分）<input id="study" type="number" inputmode="numeric" min="0" step="5"></label>
-<label class="full">ひとこと<textarea id="note" placeholder="キーボードのマイクで今日のことを話してください"></textarea></label>
-<div class="full fixrow"><a id="fix" class="tb" href="https://claude.ai/new" target="_blank" rel="noopener">Claudeで整える</a><small>押すと整え用の文がコピーされ、Claudeが開きます。返ってきた文章を上の欄に貼り直してください。</small></div>
+<label class="full">日記（Claudeが仕上げたものをそのまま貼る）<textarea id="note" placeholder="気分: 4&#10;タグ: 日記, 仕事, 人/〇〇&#10;---&#10;## 日記&#10;…"></textarea></label>
+<div class="full fixrow"><button id="paste" type="button">貼り付け</button><small id="parsed"></small></div>
 <label class="full">Vault名<input id="vault" type="text" autocomplete="off"></label>
 <label class="full">保存先（{Y}=年、{D}=日付）<input id="tpl" type="text" autocomplete="off"></label>
 </form>
@@ -109,10 +109,12 @@ const hm = m => m === '' ? '—' : `${Math.floor(m/60)}時間${pad(m%60)}分`;
 
 function md() {
   const d = $('date').value || today(), w = $('wake').value, s = $('sleep').value;
-  const wk = num($('work').value), st = num($('study').value), nt = $('note').value.trim();
+  const wk = num($('work').value), st = num($('study').value), dy = parseDiary($('note').value);
   const fm = ['---', `date: ${d}`];
   if (w) fm.push(`wake: ${q(w)}`);
   if (s) fm.push(`sleep: ${q(s)}`);
+  if (dy.mood !== '') fm.push(`mood: ${dy.mood}`);
+  if (dy.tags.length) fm.push('tags:', ...dy.tags.map(t => `  - ${q(t)}`));
   if (wk !== '') fm.push(`work_min: ${wk}`);
   if (st !== '') fm.push(`study_min: ${st}`);
   if (wx && wx.date === d) {
@@ -129,7 +131,7 @@ function md() {
     `- 作業：${hm(wk)}`,
     `- 勉強：${hm(st)}`
   );
-  if (nt) body.push('', '## ひとこと', nt);
+  if (dy.body) body.push('', dy.body);
   return fm.concat(body).join('\n') + '\n';
 }
 
@@ -145,7 +147,6 @@ function update() {
   $('path').textContent = path;
   $('pv').textContent = text;
   $('send').href = url;
-  $('fix').href = 'https://claude.ai/new?q=' + encodeURIComponent(fixPrompt());
   const o = {}; for (const i of ids) o[i] = $(i).value;
   try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
   return { url, text };
@@ -164,18 +165,29 @@ $('cpUrl').addEventListener('click', () => copy(update().url, '送信リンク�
 $('cpMd').addEventListener('click', () => copy(update().text, '中身をコピーしました。'));
 
 
-function fixPrompt() {
-  return '以下は音声入力で話した今日の日記メモです。次のように整えてください。\n'
-    + '・音声認識の変換ミス（同音異義語、人名・地名、聞き間違い）を文脈から直す\n'
-    + '・前後のつじつまと時系列を合わせ、自然な書き言葉の文章にする\n'
-    + '・内容は足さない。分からない箇所は推測で埋めず【？】を付けて残す\n'
-    + '・返事は整えた文章だけにする\n\n---\n' + $('note').value.trim();
+function parseDiary(raw) {
+  let t = String(raw).replace(/\r/g,'').replace(/^\s*```[a-z]*\n?/i,'').replace(/\n?```\s*$/,'').trim();
+  const o = { mood: '', tags: [], body: t };
+  const i = t.search(/^---\s*$/m);
+  if (i < 0) return o;
+  const head = t.slice(0, i);
+  o.body = t.slice(i).replace(/^---\s*\n?/, '').trim();
+  const m = head.match(/気分\s*[:：]\s*([1-5])/);
+  if (m) o.mood = Number(m[1]);
+  const g = head.match(/タグ\s*[:：]\s*(.+)/);
+  if (g) o.tags = [...new Set(g[1].split(/[,、，\s]+/).map(x => x.replace(/^#/, '').trim()).filter(Boolean))];
+  return o;
 }
-$('fix').addEventListener('click', () => {
-  if (!$('note').value.trim()) { $('msg').textContent = 'ひとことが空です。先に話して入力してください。'; return; }
-  update();
-  copy(fixPrompt(), '整え用の文をコピーしました。Claudeの入力欄が空なら貼り付けて送ってください。');
+function showParsed() {
+  const d = parseDiary($('note').value);
+  $('parsed').textContent = $('note').value.trim() ? `気分：${d.mood || '—'}　タグ：${d.tags.join('、') || 'なし'}` : '';
+}
+$('note').addEventListener('input', showParsed);
+$('paste').addEventListener('click', async () => {
+  try { $('note').value = await navigator.clipboard.readText(); showParsed(); update(); $('msg').textContent = '貼り付けました。'; }
+  catch (e) { $('msg').textContent = '貼り付けできませんでした。欄を長押しして「ペースト」を選んでください。'; }
 });
+showParsed();
 
 let wx = null;
 try { wx = JSON.parse(localStorage.getItem(WKEY) || 'null'); } catch (e) {}
