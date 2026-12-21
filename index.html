@@ -32,6 +32,8 @@ input:focus-visible,textarea:focus-visible,a:focus-visible,button:focus-visible{
 .send{display:flex;align-items:center;justify-content:center;min-height:56px;margin:22px 0 8px;border-radius:14px;background:var(--acc);color:#fff;font-size:19px;font-weight:700;text-decoration:none}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row{margin-bottom:10px}
+.wx,.fixrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--ink)}
+.wx span{flex:1 1 12em;font-size:15px}
 .tb{display:inline-flex;align-items:center;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);text-decoration:none}
 button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
 #msg{min-height:1.6em;color:var(--sub);font-size:14px}
@@ -50,11 +52,13 @@ small{color:var(--sub)}
 <main>
 <form id="f">
 <label class="full">日付<input id="date" type="date"></label>
+<div class="full wx"><span id="wx">天気：まだ取得していません</span><button id="wxBtn" type="button">天気を取得</button></div>
 <label>起床<input id="wake" type="time"></label>
 <label>就寝<input id="sleep" type="time"></label>
 <label>作業（分）<input id="work" type="number" inputmode="numeric" min="0" step="5"></label>
 <label>勉強（分）<input id="study" type="number" inputmode="numeric" min="0" step="5"></label>
-<label class="full">ひとこと<textarea id="note" placeholder="今日いちばん覚えておきたいこと"></textarea></label>
+<label class="full">ひとこと<textarea id="note" placeholder="キーボードのマイクで今日のことを話してください"></textarea></label>
+<div class="full fixrow"><a id="fix" class="tb" href="https://claude.ai/new" target="_blank" rel="noopener">Claudeで整える</a><small>押すと整え用の文がコピーされ、Claudeが開きます。返ってきた文章を上の欄に貼り直してください。</small></div>
 <label class="full">Vault名<input id="vault" type="text" autocomplete="off"></label>
 <label class="full">保存先（{Y}=年、{D}=日付）<input id="tpl" type="text" autocomplete="off"></label>
 </form>
@@ -73,6 +77,7 @@ small{color:var(--sub)}
 <h2>はじめに1回だけ</h2>
 <ol>
 <li>iPhoneのObsidianで「設定 → コミュニティプラグイン」から <b>Advanced URI</b> を入れて有効にする。</li>
+<li>天気は開いたときに位置情報から自動で取得します（初回は許可を求められます）。</li>
 <li>Vault「secretary」に <code>diary/log/2026</code> フォルダを作っておく（年が変わったら次の年のフォルダも）。</li>
 <li>デイリーノート（<code>diary/entries/2026/2026-12-21.md</code> など）に、その日の記録を表示する1行を入れる。<br>手で書くなら <code>![[diary/log/2026/2026-12-21]]</code>、コアのテンプレート機能なら <code>![[diary/log/{{date:YYYY}}/{{date:YYYY-MM-DD}}]]</code>。</li>
 <li>このページをSafariで開いて「共有 → ホーム画面に追加」。</li>
@@ -84,6 +89,7 @@ small{color:var(--sub)}
 {
 const $ = i => document.getElementById(i);
 const ids = ['date','wake','sleep','work','study','note','vault','tpl'];
+const WKEY = 'homeapp-weather-v1';
 const TPL = 'diary/log/{Y}/{D}.md';
 const KEY = 'homeapp-draft-v1';
 const pad = n => String(n).padStart(2,'0');
@@ -109,14 +115,21 @@ function md() {
   if (s) fm.push(`sleep: ${q(s)}`);
   if (wk !== '') fm.push(`work_min: ${wk}`);
   if (st !== '') fm.push(`study_min: ${st}`);
+  if (wx && wx.date === d) {
+    fm.push(`weather: ${q(wx.label)}`);
+    if (wx.max != null) fm.push(`temp_max: ${wx.max}`);
+    if (wx.min != null) fm.push(`temp_min: ${wx.min}`);
+  }
   fm.push('---', '');
-  const body = [
+  const body = [];
+  if (wx && wx.date === d) body.push(`- 天気：${wx.label}（最高 ${wx.max ?? '—'}℃／最低 ${wx.min ?? '—'}℃）`);
+  body.push(
     `- 起床：${w || '—'}`,
     `- 就寝：${s || '—'}`,
     `- 作業：${hm(wk)}`,
     `- 勉強：${hm(st)}`
-  ];
-  if (nt) body.push('', nt);
+  );
+  if (nt) body.push('', '## ひとこと', nt);
   return fm.concat(body).join('\n') + '\n';
 }
 
@@ -132,6 +145,7 @@ function update() {
   $('path').textContent = path;
   $('pv').textContent = text;
   $('send').href = url;
+  $('fix').href = 'https://claude.ai/new?q=' + encodeURIComponent(fixPrompt());
   const o = {}; for (const i of ids) o[i] = $(i).value;
   try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
   return { url, text };
@@ -148,6 +162,50 @@ async function copy(t, ok) {
 }
 $('cpUrl').addEventListener('click', () => copy(update().url, '送信リンクをコピーしました。Safariのアドレス欄に貼って開いてください。'));
 $('cpMd').addEventListener('click', () => copy(update().text, '中身をコピーしました。'));
+
+
+function fixPrompt() {
+  return '以下は音声入力で話した今日の日記メモです。次のように整えてください。\n'
+    + '・音声認識の変換ミス（同音異義語、人名・地名、聞き間違い）を文脈から直す\n'
+    + '・前後のつじつまと時系列を合わせ、自然な書き言葉の文章にする\n'
+    + '・内容は足さない。分からない箇所は推測で埋めず【？】を付けて残す\n'
+    + '・返事は整えた文章だけにする\n\n---\n' + $('note').value.trim();
+}
+$('fix').addEventListener('click', () => {
+  if (!$('note').value.trim()) { $('msg').textContent = 'ひとことが空です。先に話して入力してください。'; return; }
+  update();
+  copy(fixPrompt(), '整え用の文をコピーしました。Claudeの入力欄が空なら貼り付けて送ってください。');
+});
+
+let wx = null;
+try { wx = JSON.parse(localStorage.getItem(WKEY) || 'null'); } catch (e) {}
+const WMO = c => c === 0 ? '快晴' : c === 1 ? '晴れ' : c === 2 ? '晴れ時々曇り' : c === 3 ? '曇り'
+  : c <= 48 ? '霧' : c <= 57 ? '霧雨' : c <= 67 ? '雨' : c <= 77 ? '雪' : c <= 82 ? 'にわか雨' : c <= 86 ? 'にわか雪' : '雷雨';
+function showWx() {
+  const d = $('date').value || today();
+  $('wx').textContent = wx && wx.date === d ? `天気：${wx.label}　最高 ${wx.max ?? '—'}℃／最低 ${wx.min ?? '—'}℃` : '天気：まだ取得していません';
+}
+function getWx() {
+  const d = $('date').value || today();
+  if (!navigator.geolocation) { $('wx').textContent = '天気：この端末では位置情報が使えません'; return; }
+  $('wx').textContent = '天気：取得中…';
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const la = pos.coords.latitude.toFixed(2), lo = pos.coords.longitude.toFixed(2);
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&start_date=${d}&end_date=${d}`);
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json(), y = j.daily || {};
+      const r1 = v => v == null ? null : Math.round(v * 10) / 10;
+      wx = { date: d, label: WMO(Number(y.weather_code?.[0])), max: r1(y.temperature_2m_max?.[0]), min: r1(y.temperature_2m_min?.[0]), at: Date.now() };
+      try { localStorage.setItem(WKEY, JSON.stringify(wx)); } catch (e) {}
+      showWx(); update();
+    } catch (e) { $('wx').textContent = '天気：取得できませんでした。電波を確かめてもう一度'; }
+  }, () => { $('wx').textContent = '天気：位置情報を許可すると取得できます'; }, { timeout: 15000, maximumAge: 600000 });
+}
+$('wxBtn').addEventListener('click', getWx);
+$('date').addEventListener('change', () => { showWx(); if (!(wx && wx.date === $('date').value)) getWx(); });
+showWx();
+if (!(wx && wx.date === today() && Date.now() - wx.at < 3 * 3600e3)) getWx();
 
 update();
 }

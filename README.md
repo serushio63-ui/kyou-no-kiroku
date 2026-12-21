@@ -5,3 +5,7 @@ Advanced URI 経由で Obsidian の `diary/log/YYYY/YYYY-MM-DD.md` に丸ごと�
 
 - 入力した記録はブラウザ（iPhone）内と Obsidian にだけ保存され、このリポジトリには載らない
 - 必要なもの：Obsidian の Advanced URI プラグイン
+
+## デイリーノートのテンプレート
+`templates/daily-note.md` を Obsidian のテンプレートフォルダに置き、
+「設定 → デイリーノート → テンプレートファイルの場所」に指定する（Obsidian標準のテンプレート機能の書き方）。
