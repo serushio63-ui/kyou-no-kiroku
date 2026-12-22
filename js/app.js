@@ -1,0 +1,237 @@
+import * as st from './store.js';
+import { KINDS, label, hm, today, shift, dayOf } from './store.js';
+import { target, parseDiary } from './obsidian.js';
+import { weather } from './weather.js';
+import { pick, mood } from './lines.js';
+import * as ch from './character.js';
+import * as rose from './rose.js';
+
+const $ = id => document.getElementById(id);
+const S = () => st.S;
+let view = 'home', kind = KINDS[S().last.kind] ? S().last.kind : 'study', cur = today(), lock = null, reached = false, settle;
+
+function say(k, where = 'line') {
+  const [f, text, p, once] = pick(k);
+  $(where).textContent = text; ch.face(f); return [p, once];
+}
+function rest() { ch.pose(); ch.face(pick(mood())[0]); }
+
+function go(v) {
+  clearTimeout(settle);
+  view = v; document.body.dataset.view = v;
+  for (const id of ['home', 'timer', 'log', 'setup']) $(id).hidden = id !== v;
+  for (const b of $('nav').children) b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  scrollTo(0, 0);
+  if (v === 'home') { ch.pose(); say(mood()); home(); }
+  if (v === 'log') { cur = today(); logView(); autoWx(); }
+  if (v === 'setup') { $('vault').value = S().vault; $('tpl').value = S().tpl; }
+}
+
+/* ---- ホーム ---- */
+function kinds(box, get, set) {
+  box.setAttribute('role', 'radiogroup');
+  box.replaceChildren(...Object.entries(KINDS).map(([k, o]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = o.name; b.style.setProperty('--kc', o.color);
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', get() === k);
+    b.onclick = () => { set(k); kinds(box, get, set); };
+    return b;
+  }));
+}
+function setKind(k) {
+  kind = k; $('title').placeholder = KINDS[k].hint; $('title').value = S().last[k] || '';
+  document.documentElement.style.setProperty('--k', KINDS[k].color);
+}
+const unsent = d => st.hasData(d) && S().days[d]?.sent !== target(d).text;
+function chip(text, f, href) {
+  const e = document.createElement(href ? 'a' : 'button');
+  if (href) e.href = href; else e.type = 'button';
+  e.textContent = text; e.onclick = f; $('quick').append(e);
+}
+function home() {
+  const d = today(), x = S().days[d] || {}, h = new Date().getHours(), n = st.total(d);
+  $('hDate').textContent = label(d);
+  $('hTotal').textContent = n ? `今日 ${hm(n)}` : '';
+  $('quick').replaceChildren();
+  const stamp = (key, line) => () => { st.day(d)[key] = st.clock(Date.now()); st.save(); home(); const [p] = say(line); ch.pose(p, 'nod'); };
+  if (!x.wake && h >= 4 && h < 12) chip('いま起きた', stamp('wake', 'wake'));
+  if (!x.sleep && (h >= 21 || h < 4)) chip('もう寝る', stamp('sleep', 'sleep'));
+  const y = shift(d, -1);
+  for (const [day, name] of [[y, '昨日の分を送る'], [d, '今日の分を送る']])
+    if (unsent(day) && (day === y || h >= 21 || h < 4)) chip(name, () => { sent(day); setTimeout(home, 800); }, target(day).url);
+}
+$('chara').onclick = () => {
+  clearTimeout(settle);
+  if (view === 'timer') { say(S().running?.pausedAt ? 'pause' : 'run', 'tLine'); return; }
+  const [p, once] = say('tap'); ch.pose(p, once || 'nod');
+  settle = setTimeout(() => view === 'home' && rest(), 4500);
+};
+
+/* ---- タイマー：開始時刻から計算するので、画面を閉じてもずれない ---- */
+const elapsed = r => (r.pausedAt || Date.now()) - r.start - r.paused;
+async function awake(on) {
+  try { if (on && !lock) { lock = await navigator.wakeLock?.request('screen') || null; lock?.addEventListener('release', () => { lock = null; }); } else if (!on) { await lock?.release(); lock = null; } } catch { lock = null; }
+}
+$('start').onclick = () => {
+  const title = $('title').value.trim();
+  Object.assign(S().last, { kind, [kind]: title, goal: $('goal').value });
+  S().running = { kind, title, start: Date.now(), paused: 0, pausedAt: 0, goal: Number($('goal').value) || 0 };
+  st.save(); reached = false; openTimer(); say('start', 'tLine');
+};
+function openTimer() {
+  const r = S().running; setKind(r.kind); go('timer');
+  $('tKind').textContent = r.title || KINDS[r.kind].name;
+  $('tGoal').textContent = r.goal ? `めやす ${r.goal}分` : '';
+  reached = !!r.goal && elapsed(r) >= r.goal * 60000;
+  ch.pose('peek'); say(r.pausedAt ? 'pause' : 'run', 'tLine'); paused(); tick(); awake(!r.pausedAt);
+}
+function paused() { const p = !!S().running?.pausedAt; document.body.classList.toggle('paused', p); $('pause').textContent = p ? 'つづける' : 'ひと休み'; }
+function tick() {
+  const r = S().running; if (!r || view !== 'timer') return;
+  const e = elapsed(r), s = Math.max(0, Math.floor(e / 1000)), two = n => String(n).padStart(2, '0');
+  $('tTime').textContent = s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
+  rose.light(e);
+  if (r.goal && !reached && e >= r.goal * 60000) { reached = true; say('goal', 'tLine'); ch.pose('peek', 'hop'); }
+}
+setInterval(tick, 500);
+$('pause').onclick = () => {
+  const r = S().running;
+  if (r.pausedAt) { r.paused += Date.now() - r.pausedAt; r.pausedAt = 0; } else r.pausedAt = Date.now();
+  st.save(); paused(); say(r.pausedAt ? 'pause' : 'run', 'tLine'); awake(!r.pausedAt);
+};
+
+/* ---- 記録の確認（タイマー終了・手入力） ---- */
+let fin = null;
+function finish(o) {
+  fin = o;
+  $('fHead').textContent = o.manual ? '時間を足す' : 'おつかれさま';
+  $('fMin').value = o.min; $('fTitle').value = o.title; $('fDrop').hidden = !!o.manual;
+  const box = $('fKinds'); box.className = 'kinds'; kinds(box, () => fin.kind, k => { fin.kind = k; });
+  $('fin').returnValue = ''; $('fin').showModal(); $('fSave').focus();
+}
+$('stop').onclick = () => { const r = S().running; finish({ kind: r.kind, title: r.title, min: Math.max(1, Math.round(elapsed(r) / 60000)), start: r.start, day: dayOf(r.start) }); };
+$('addS').onclick = () => finish({ manual: true, kind: 'study', title: '', min: 30, day: cur });
+$('fin').onclose = () => {
+  const v = $('fin').returnValue, o = fin; fin = null;
+  if (v !== 'save' && v !== 'drop') return;
+  const min = Math.min(1440, Math.max(0, Math.round(Number($('fMin').value)) || 0));
+  if (v === 'save' && min) st.addSession({ kind: o.kind, title: $('fTitle').value.trim(), min, day: o.day, ...(o.start && { start: o.start }) });
+  if (o.manual) return logView();
+  S().running = null; st.save(); awake(false); document.body.classList.remove('paused'); go('home');
+  if (v === 'save' && min) { say('done'); ch.pose('normal', 'hop'); }
+};
+
+/* ---- きろく ---- */
+function logView() {
+  const x = S().days[cur] || {};
+  $('lDate').textContent = label(cur); $('next').disabled = cur >= today();
+  $('totals').replaceChildren(...Object.entries(KINDS).map(([k, o]) => {
+    const e = document.createElement('div'), b = document.createElement('b'), n = st.total(cur, k);
+    e.style.setProperty('--kc', o.color); b.textContent = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; e.append(b, o.name); return e;
+  }));
+  const list = st.sessionsOf(cur);
+  $('sessions').replaceChildren(...(list.length ? list.map(s => {
+    const li = document.createElement('li'), t = document.createElement('span'), b = document.createElement('button');
+    li.style.setProperty('--kc', KINDS[s.kind].color);
+    t.textContent = `${s.start ? st.clock(s.start) + '　' : ''}${s.title || KINDS[s.kind].name}　${hm(s.min)}`;
+    b.type = 'button'; b.textContent = '×'; b.setAttribute('aria-label', `${t.textContent} を消す`);
+    b.onclick = () => { if (confirm('この記録を消しますか？')) { st.removeSession(s.id); logView(); } };
+    li.append(t, b); return li;
+  }) : [Object.assign(document.createElement('li'), { className: 'none', textContent: 'まだ記録がありません。' })]));
+  for (const k of ['wake', 'sleep', 'note']) $(k).value = x[k] || '';
+  $('msg').textContent = ''; refresh(); calendar();
+}
+function refresh() {
+  const x = S().days[cur] || {}, o = target(cur), p = parseDiary(x.note);
+  $('wx').textContent = x.wx ? `${x.wx.label}　${x.wx.max ?? '—'}℃ / ${x.wx.min ?? '—'}℃` : '天気はまだ取得していません';
+  $('parsed').textContent = x.note?.trim() ? `気分 ${p.mood || '—'}　${p.tags.join('、')}` : '';
+  $('send').href = o.url; $('path').textContent = o.path; $('pv').textContent = o.text;
+  $('send').textContent = x.sent === o.text ? 'もう一度送る' : 'Obsidianに送る';
+}
+for (const k of ['wake', 'sleep', 'note']) $(k).addEventListener('input', () => {
+  st.day(cur)[k] = $(k).value; if (!st.save()) $('msg').textContent = '保存できませんでした。端末の空き容量を確かめてください。'; refresh();
+});
+$('prev').onclick = () => { cur = shift(cur, -1); logView(); };
+$('next').onclick = () => { if (cur < today()) { cur = shift(cur, 1); logView(); } };
+function sent(d) { st.day(d).sent = target(d).text; st.save(); }
+$('send').onclick = e => {
+  // 以前の版で送った日記を空の記録で消さないための確認
+  if (cur < S().since && !S().days[cur]?.sent && !confirm(`Obsidianの ${target(cur).path} を、この内容で置き換えます。前に送った日記があれば消えます。送りますか？`)) return e.preventDefault();
+  sent(cur); $('msg').textContent = 'Obsidianを開いています。開かないときは「書き込まれる中身」から送信リンクをコピーしてください。'; setTimeout(refresh, 800);
+};
+async function copy(t, ok) { try { await navigator.clipboard.writeText(t); $('msg').textContent = ok; } catch { $('msg').textContent = 'コピーできませんでした。中身を長押しして選んでください。'; } }
+$('cpUrl').onclick = () => copy(target(cur).url, '送信リンクをコピーしました。Safariのアドレス欄に貼って開いてください。');
+$('cpMd').onclick = () => copy(target(cur).text, '中身をコピーしました。');
+$('paste').onclick = async () => {
+  try {
+    const t = await navigator.clipboard.readText(), old = $('note').value.trim();
+    if (!t.trim() || old && old !== t.trim() && !confirm('いまの日記を、コピーした文章で置き換えますか？')) return;
+    $('note').value = t; $('note').dispatchEvent(new Event('input')); $('msg').textContent = '貼り付けました。';
+  } catch { $('msg').textContent = '貼り付けできませんでした。欄を長押しして「ペースト」を選んでください。'; }
+};
+async function getWx() {
+  const d = cur; $('wx').textContent = '天気を取得中…';
+  try { st.day(d).wx = await weather(d); st.save(); if (d === cur) refresh(); } catch (e) { if (d === cur) $('wx').textContent = e.message; }
+}
+$('wxBtn').onclick = getWx;
+function autoWx() { const w = S().days[cur]?.wx; if (!(w && Date.now() - w.at < 3 * 3600e3)) getWx(); }
+function calendar() {
+  const [y, m] = cur.split('-').map(Number), n = new Date(y, m, 0).getDate(), t = today(), out = [];
+  $('calT').textContent = `${y}年${m}月`;
+  for (const w of '日月火水木金土') out.push(Object.assign(document.createElement('span'), { textContent: w }));
+  for (let i = 0; i < new Date(y, m - 1, 1).getDay(); i++) out.push(document.createElement('i'));
+  for (let i = 1; i <= n; i++) {
+    const d = `${cur.slice(0, 8)}${String(i).padStart(2, '0')}`, b = document.createElement('button'), v = st.total(d);
+    b.type = 'button'; b.textContent = i; b.disabled = d > t; b.classList.toggle('now', d === t); b.classList.toggle('sel', d === cur);
+    b.style.setProperty('--v', v ? Math.min(1, .25 + v / 240) : st.hasData(d) ? .15 : 0);
+    b.setAttribute('aria-label', `${label(d)} ${v ? hm(v) : '記録なし'}`);
+    b.onclick = () => { cur = d; logView(); scrollTo(0, 0); }; out.push(b);
+  }
+  $('cal').replaceChildren(...out);
+}
+
+/* ---- 設定 ---- */
+for (const k of ['vault', 'tpl']) $(k).addEventListener('input', () => { S()[k] = $(k).value; st.save(); });
+const readJson = async i => { const f = i.files[0]; i.value = ''; return f ? JSON.parse(await f.text()) : null; };
+$('pack').onchange = async e => {
+  try {
+    const p = await readJson(e.target); if (!p) return;
+    if (!ch.checkPack(p)) throw 0;
+    await ch.install(p); navigator.storage?.persist?.(); $('packMsg').textContent = '着せ替えました。';
+  } catch { $('packMsg').textContent = '読み込めませんでした。着せ替えファイル（.json）を選んでください。'; }
+};
+$('packReset').onclick = async () => { if (confirm('はじめの子に戻しますか？')) { await ch.reset(); $('packMsg').textContent = '戻しました。'; } };
+$('bkOut').onclick = async () => {
+  const f = new File([JSON.stringify(S())], `kiroku-${today()}.json`, { type: 'application/json' });
+  try {
+    if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    $('bkMsg').textContent = '書き出しました。';
+  } catch (e) { if (e.name !== 'AbortError') $('bkMsg').textContent = '書き出せませんでした。'; }
+};
+$('bkIn').onchange = async e => {
+  try {
+    const b = await readJson(e.target); if (!b) return;
+    if (!st.valid(b)) throw 0;
+    if (!confirm('いまの記録を、バックアップの内容で置き換えますか？')) return;
+    if (!st.replaceAll(b)) throw 0;
+    $('vault').value = S().vault; $('tpl').value = S().tpl; $('bkMsg').textContent = '読み込みました。';
+  } catch { $('bkMsg').textContent = '読み込めませんでした。書き出したファイルを選んでください。'; }
+};
+
+/* ---- 起動 ---- */
+for (const b of $('nav').children) b.onclick = () => go(b.dataset.go);
+let seen = today();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (view === 'timer') { tick(); awake(!S().running?.pausedAt); }
+  else if (view === 'home') home();
+  else if (view === 'log' && seen !== today()) go('log');
+  seen = today();
+});
+for (let i = 0; i < 9; i++) { const m = document.createElement('i'); m.style.cssText = `left:${8 + i * 11}%;animation-duration:${11 + i * 5 % 9}s;animation-delay:-${i * 3.1}s`; $('motes').append(m); }
+rose.build($('rose').querySelector('svg'));
+setKind(kind); kinds($('kinds'), () => kind, setKind); $('goal').value = S().last.goal || '0';
+st.save(); await ch.load();
+S().running ? openTimer() : go('home');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

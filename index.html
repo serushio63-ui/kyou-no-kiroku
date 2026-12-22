@@ -2,225 +2,90 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="今日の記録">
-<meta name="theme-color" content="#3d2c74">
+<meta name="theme-color" content="#0b1030">
 <meta name="robots" content="noindex">
 <title>今日の記録</title>
-<meta name="claude:search" content="1日の記録（起床・就寝・作業時間・勉強時間・ひとこと）を入力して、ボタン1つでObsidianの日付ファイルに書き込む試作品。入力に合わせてMarkdownのプレビューと送信用のリンクが作られる。iPhoneのホーム画面に置いて使う記録アプリ、ライフログの入力フォーム。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16121f);--ink:light-dark(#1d1729,#f1edf8);--sub:light-dark(#5e5670,#b7aecb);--main:light-dark(#3d2c74,#2a1f52);--onmain:#ffffff;--acc:#ff6f61;--line:light-dark(#e3dfec,#352d47);--field:light-dark(#f6f4fa,#211b2e)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow-x:clip}
-pre{overflow-x:auto}
-header{background:var(--main);color:var(--onmain);padding:28px 16px 34px}
-header div,main{max-width:560px;margin:0 auto}
-h1{font-size:36px;line-height:1.05;margin:0 0 6px}
-header p{margin:0;opacity:.85}
-main{padding:20px 16px 48px}
-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:-34px;background:var(--bg);border-radius:18px;padding:18px;box-shadow:0 6px 24px rgb(0 0 0/.12)}
-label{display:grid;gap:4px;font-size:14px;color:var(--sub)}
-.full{grid-column:1/-1}
-input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
-textarea{min-height:160px;resize:vertical}
-input:focus-visible,textarea:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.send{display:flex;align-items:center;justify-content:center;min-height:56px;margin:22px 0 8px;border-radius:14px;background:var(--acc);color:#fff;font-size:19px;font-weight:700;text-decoration:none}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-.row{margin-bottom:10px}
-.wx,.fixrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--ink)}
-.wx span{flex:1 1 12em;font-size:15px}
-.tb{display:inline-flex;align-items:center;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);text-decoration:none}
-button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
-#msg{min-height:1.6em;color:var(--sub);font-size:14px}
-h2{font-size:20px;margin:28px 0 8px}
-pre{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;white-space:pre-wrap}
-ol{padding-inline-start:1.3em}li{margin-bottom:6px}
-code{overflow-wrap:anywhere;background:var(--field);padding:1px 5px;border-radius:5px;font-size:14px}
-small{color:var(--sub)}
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-<header><div>
-<h1>今日の記録</h1>
-<p>入力して、夜に1回「Obsidianに送る」。何度押しても上書きなので重複しません。</p>
-</div></header>
-<main>
-<form id="f">
-<label class="full">日付<input id="date" type="date"></label>
-<div class="full wx"><span id="wx">天気：まだ取得していません</span><button id="wxBtn" type="button">天気を取得</button></div>
-<label>起床<input id="wake" type="time"></label>
-<label>就寝<input id="sleep" type="time"></label>
-<label>作業（分）<input id="work" type="number" inputmode="numeric" min="0" step="5"></label>
-<label>勉強（分）<input id="study" type="number" inputmode="numeric" min="0" step="5"></label>
-<label class="full">日記（Claudeが仕上げたものをそのまま貼る）<textarea id="note" placeholder="気分: 4&#10;タグ: 日記, 仕事, 人/〇〇&#10;---&#10;## 日記&#10;…"></textarea></label>
-<div class="full fixrow"><button id="paste" type="button">貼り付け</button><small id="parsed"></small></div>
-<label class="full">Vault名<input id="vault" type="text" autocomplete="off"></label>
-<label class="full">保存先（{Y}=年、{D}=日付）<input id="tpl" type="text" autocomplete="off"></label>
-</form>
+<body data-view="home">
+<div id="bg" aria-hidden="true"></div>
+<div id="motes" aria-hidden="true"></div>
+<button id="chara" type="button" aria-label="キャラクターに話しかける"><span id="body"></span></button>
 
-<a id="send" class="send" href="#">Obsidianに送る</a>
-<div class="row">
-<button id="cpUrl" type="button">送信リンクをコピー</button>
-<button id="cpMd" type="button">中身をコピー</button>
-</div>
-<p id="msg" role="status"></p>
+<section id="home" class="view">
+  <header class="top"><p id="hDate"></p><p id="hTotal"></p></header>
+  <div class="dock">
+    <p id="line" class="line" role="status"></p>
+    <div id="quick" class="quick"></div>
+    <div id="kinds" class="kinds" role="radiogroup" aria-label="はじめること"></div>
+    <div class="fields">
+      <input id="title" type="text" maxlength="60" autocomplete="off" aria-label="内容">
+      <select id="goal" aria-label="めやすの時間"><option value="0">時間は自由</option><option value="15">15分</option><option value="25">25分</option><option value="50">50分</option><option value="90">90分</option></select>
+    </div>
+    <button id="start" class="primary" type="button">はじめる</button>
+  </div>
+</section>
 
-<h2>書き込まれる中身</h2>
-<p><small>保存先：<code id="path"></code></small></p>
-<pre id="pv"></pre>
+<section id="timer" class="view" hidden>
+  <div id="rose"><svg viewBox="-110 -110 220 220" aria-hidden="true"></svg><div class="clock"><span id="tKind"></span><time id="tTime">0:00</time><span id="tGoal"></span></div></div>
+  <div class="dock">
+    <p id="tLine" class="line" role="status"></p>
+    <div class="two"><button id="pause" class="ghost" type="button">ひと休み</button><button id="stop" class="primary" type="button">おわる</button></div>
+  </div>
+</section>
 
-<h2>はじめに1回だけ</h2>
-<ol>
-<li>iPhoneのObsidianで「設定 → コミュニティプラグイン」から <b>Advanced URI</b> を入れて有効にする。</li>
-<li>天気は開いたときに位置情報から自動で取得します（初回は許可を求められます）。</li>
-<li>Vault「secretary」に <code>diary/log/2026</code> フォルダを作っておく（年が変わったら次の年のフォルダも）。</li>
-<li>デイリーノート（<code>diary/entries/2026/2026-12-21.md</code> など）に、その日の記録を表示する1行を入れる。<br>手で書くなら <code>![[diary/log/2026/2026-12-21]]</code>、コアのテンプレート機能なら <code>![[diary/log/{{date:YYYY}}/{{date:YYYY-MM-DD}}]]</code>。</li>
-<li>このページをSafariで開いて「共有 → ホーム画面に追加」。</li>
-</ol>
-<p><small>ボタンで何も起きないときは「送信リンクをコピー」して、Safariのアドレス欄に貼って開いてください。そのときの様子を教えてもらえれば、次の手を考えます。</small></p>
-</main>
+<section id="log" class="view" hidden>
+  <header class="daynav"><button id="prev" type="button" aria-label="前の日">‹</button><h1 id="lDate"></h1><button id="next" type="button" aria-label="次の日">›</button></header>
+  <div id="totals" class="totals"></div>
+  <ul id="sessions" class="sessions"></ul>
+  <button id="addS" class="text" type="button">＋ 時間を手で足す</button>
+  <div class="pair"><label>起床<input id="wake" type="time"></label><label>就寝<input id="sleep" type="time"></label></div>
+  <div class="wx"><span id="wx"></span><button id="wxBtn" class="text" type="button">取得する</button></div>
+  <label class="block">日記<textarea id="note" placeholder="Claudeが仕上げた日記をそのまま貼る。ひとことだけでも。"></textarea></label>
+  <div class="wx"><span id="parsed"></span><button id="paste" class="text" type="button">貼り付け</button></div>
+  <a id="send" class="primary" href="#">Obsidianに送る</a>
+  <p id="msg" class="msg" role="status"></p>
+  <details><summary>書き込まれる中身</summary><p class="path" id="path"></p><pre id="pv"></pre><div class="two"><button id="cpUrl" class="ghost" type="button">送信リンクをコピー</button><button id="cpMd" class="ghost" type="button">中身をコピー</button></div></details>
+  <h2 id="calT"></h2><div id="cal" class="cal"></div>
+</section>
 
-<script>
-{
-const $ = i => document.getElementById(i);
-const ids = ['date','wake','sleep','work','study','note','vault','tpl'];
-const WKEY = 'homeapp-weather-v1';
-const TPL = 'diary/log/{Y}/{D}.md';
-const KEY = 'homeapp-draft-v1';
-const pad = n => String(n).padStart(2,'0');
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+<section id="setup" class="view" hidden>
+  <h1>設定</h1>
+  <h2>キャラクターと背景</h2>
+  <p id="packName"></p>
+  <label class="ghost file">着せ替えファイルを読み込む<input id="pack" type="file" accept=".json,application/json"></label>
+  <button id="packReset" class="text" type="button">はじめの子に戻す</button>
+  <p class="msg" id="packMsg" role="status"></p>
+  <h2>Obsidian</h2>
+  <label class="block">Vault名<input id="vault" type="text" autocomplete="off"></label>
+  <label class="block">保存先（{Y}=年、{D}=日付）<input id="tpl" type="text" autocomplete="off"></label>
+  <p class="msg">Obsidianに Advanced URI プラグインが必要です。</p>
+  <h2>バックアップ</h2>
+  <p class="msg">記録はこのiPhoneの中だけにあります。</p>
+  <div class="two"><button id="bkOut" class="ghost" type="button">書き出す</button><label class="ghost file">読み込む<input id="bkIn" type="file" accept=".json,application/json"></label></div>
+  <p class="msg" id="bkMsg" role="status"></p>
+</section>
 
-let saved = {};
-try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
-if (saved.date !== today()) saved = { vault: saved.vault, tpl: saved.tpl };
-$('date').value = today();
-for (const i of ids) if (saved[i] != null && i !== 'date') $(i).value = saved[i];
-if (!$('vault').value) $('vault').value = 'secretary';
-if (!$('tpl').value) $('tpl').value = TPL;
+<nav id="nav"><button data-go="home" type="button">ホーム</button><button data-go="log" type="button">きろく</button><button data-go="setup" type="button">設定</button></nav>
 
-const num = v => v === '' ? '' : Math.max(0, Math.round(Number(v)) || 0);
-const q = s => '"' + String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"') + '"';
-const hm = m => m === '' ? '—' : `${Math.floor(m/60)}時間${pad(m%60)}分`;
-
-function md() {
-  const d = $('date').value || today(), w = $('wake').value, s = $('sleep').value;
-  const wk = num($('work').value), st = num($('study').value), dy = parseDiary($('note').value);
-  const fm = ['---', `date: ${d}`];
-  if (w) fm.push(`wake: ${q(w)}`);
-  if (s) fm.push(`sleep: ${q(s)}`);
-  if (dy.mood !== '') fm.push(`mood: ${dy.mood}`);
-  if (dy.tags.length) fm.push('tags:', ...dy.tags.map(t => `  - ${q(t)}`));
-  if (wk !== '') fm.push(`work_min: ${wk}`);
-  if (st !== '') fm.push(`study_min: ${st}`);
-  if (wx && wx.date === d) {
-    fm.push(`weather: ${q(wx.label)}`);
-    if (wx.max != null) fm.push(`temp_max: ${wx.max}`);
-    if (wx.min != null) fm.push(`temp_min: ${wx.min}`);
-  }
-  fm.push('---', '');
-  const body = [];
-  if (wx && wx.date === d) body.push(`- 天気：${wx.label}（最高 ${wx.max ?? '—'}℃／最低 ${wx.min ?? '—'}℃）`);
-  body.push(
-    `- 起床：${w || '—'}`,
-    `- 就寝：${s || '—'}`,
-    `- 作業：${hm(wk)}`,
-    `- 勉強：${hm(st)}`
-  );
-  if (dy.body) body.push('', dy.body);
-  return fm.concat(body).join('\n') + '\n';
-}
-
-function update() {
-  const d = $('date').value || today();
-  let path = ($('tpl').value.trim() || TPL).replace(/\{Y\}/g, d.slice(0,4)).replace(/\{D\}/g, d).replace(/^\/+/, '');
-  if (!/\.md$/i.test(path)) path += '.md';
-  const text = md();
-  const url = 'obsidian://advanced-uri?vault=' + encodeURIComponent($('vault').value.trim() || 'secretary')
-    + '&filepath=' + encodeURIComponent(path)
-    + '&mode=overwrite'
-    + '&data=' + encodeURIComponent(text);
-  $('path').textContent = path;
-  $('pv').textContent = text;
-  $('send').href = url;
-  const o = {}; for (const i of ids) o[i] = $(i).value;
-  try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
-  return { url, text };
-}
-
-$('f').addEventListener('input', update);
-$('f').addEventListener('submit', e => e.preventDefault());
-const opening = n => { $('msg').textContent = `${n}：Obsidianを開いています…（開かなければ「送信リンクをコピー」を）`; };
-$('send').addEventListener('click', () => { update(); opening('送るボタン'); });
-
-async function copy(t, ok) {
-  try { await navigator.clipboard.writeText(t); $('msg').textContent = ok; }
-  catch (e) { $('msg').textContent = 'コピーできませんでした。下の中身を長押しで選んでください。'; }
-}
-$('cpUrl').addEventListener('click', () => copy(update().url, '送信リンクをコピーしました。Safariのアドレス欄に貼って開いてください。'));
-$('cpMd').addEventListener('click', () => copy(update().text, '中身をコピーしました。'));
-
-
-function parseDiary(raw) {
-  let t = String(raw).replace(/\r/g,'').replace(/^\s*```[a-z]*\n?/i,'').replace(/\n?```\s*$/,'').trim();
-  const o = { mood: '', tags: [], body: t };
-  const i = t.search(/^---\s*$/m);
-  if (i < 0) return o;
-  const head = t.slice(0, i);
-  o.body = t.slice(i).replace(/^---\s*\n?/, '').trim();
-  const m = head.match(/気分\s*[:：]\s*([1-5])/);
-  if (m) o.mood = Number(m[1]);
-  const g = head.match(/タグ\s*[:：]\s*(.+)/);
-  if (g) o.tags = [...new Set(g[1].split(/[,、，\s]+/).map(x => x.replace(/^#/, '').trim()).filter(Boolean))];
-  return o;
-}
-function showParsed() {
-  const d = parseDiary($('note').value);
-  $('parsed').textContent = $('note').value.trim() ? `気分：${d.mood || '—'}　タグ：${d.tags.join('、') || 'なし'}` : '';
-}
-$('note').addEventListener('input', showParsed);
-$('paste').addEventListener('click', async () => {
-  try { $('note').value = await navigator.clipboard.readText(); showParsed(); update(); $('msg').textContent = '貼り付けました。'; }
-  catch (e) { $('msg').textContent = '貼り付けできませんでした。欄を長押しして「ペースト」を選んでください。'; }
-});
-showParsed();
-
-let wx = null;
-try { wx = JSON.parse(localStorage.getItem(WKEY) || 'null'); } catch (e) {}
-const WMO = c => c === 0 ? '快晴' : c === 1 ? '晴れ' : c === 2 ? '晴れ時々曇り' : c === 3 ? '曇り'
-  : c <= 48 ? '霧' : c <= 57 ? '霧雨' : c <= 67 ? '雨' : c <= 77 ? '雪' : c <= 82 ? 'にわか雨' : c <= 86 ? 'にわか雪' : '雷雨';
-function showWx() {
-  const d = $('date').value || today();
-  $('wx').textContent = wx && wx.date === d ? `天気：${wx.label}　最高 ${wx.max ?? '—'}℃／最低 ${wx.min ?? '—'}℃` : '天気：まだ取得していません';
-}
-function getWx() {
-  const d = $('date').value || today();
-  if (!navigator.geolocation) { $('wx').textContent = '天気：この端末では位置情報が使えません'; return; }
-  $('wx').textContent = '天気：取得中…';
-  navigator.geolocation.getCurrentPosition(async pos => {
-    const la = pos.coords.latitude.toFixed(2), lo = pos.coords.longitude.toFixed(2);
-    try {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&start_date=${d}&end_date=${d}`);
-      if (!r.ok) throw new Error(r.status);
-      const j = await r.json(), y = j.daily || {};
-      const r1 = v => v == null ? null : Math.round(v * 10) / 10;
-      wx = { date: d, label: WMO(Number(y.weather_code?.[0])), max: r1(y.temperature_2m_max?.[0]), min: r1(y.temperature_2m_min?.[0]), at: Date.now() };
-      try { localStorage.setItem(WKEY, JSON.stringify(wx)); } catch (e) {}
-      showWx(); update();
-    } catch (e) { $('wx').textContent = '天気：取得できませんでした。電波を確かめてもう一度'; }
-  }, () => { $('wx').textContent = '天気：位置情報を許可すると取得できます'; }, { timeout: 15000, maximumAge: 600000 });
-}
-$('wxBtn').addEventListener('click', getWx);
-$('date').addEventListener('change', () => { showWx(); if (!(wx && wx.date === $('date').value)) getWx(); });
-showWx();
-if (!(wx && wx.date === today() && Date.now() - wx.at < 3 * 3600e3)) getWx();
-
-update();
-}
-</script>
+<dialog id="fin"><form method="dialog">
+  <h2 id="fHead"></h2>
+  <div id="fKinds" class="kinds"></div>
+  <label class="block">時間（分）<input id="fMin" type="number" inputmode="numeric" min="0" max="1440"></label>
+  <label class="block">内容<input id="fTitle" type="text" maxlength="60" autocomplete="off"></label>
+  <button id="fSave" class="primary" value="save">記録する</button>
+  <div class="two"><button id="fBack" class="text" value="back">戻る</button><button id="fDrop" class="text" value="drop">記録しない</button></div>
+</form></dialog>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
