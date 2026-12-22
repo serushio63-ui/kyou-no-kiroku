@@ -67,13 +67,15 @@ body.paused #scene>span{filter:brightness(.72)}
 #timer .dock{padding-bottom:calc(var(--sab) + 16px)}
 .line{font:500 14.5px/1.5 var(--serif);min-height:1.5em;text-wrap:pretty;text-shadow:0 1px 6px var(--night)}
 #timer .line{text-align:center}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.tiles button{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--kc) 55%,transparent);background:rgb(13 18 54/.55);font:500 14px/1 var(--serif)}
+.tiles{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:8px}
+.tiles[style*="--n: 4"]{gap:6px}.tiles[style*="--n: 4"] button{flex-direction:column;justify-content:center;gap:5px;min-height:52px;padding:0 4px;font-size:13px}
+.tiles button{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--kc) 55%,transparent);background:rgb(13 18 54/.55);font:500 14px/1 var(--serif)}
 .tiles b{font:600 20px/1 var(--num);font-variant-numeric:lining-nums tabular-nums;color:var(--kc)}
+.tiles .goal{position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,var(--kc) calc(var(--g)*100%),rgb(255 255 255/.12) 0)}
 .tiles button:active{background:color-mix(in srgb,var(--kc) 30%,transparent)}
 .quick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.quick:empty{display:none}
 .quick>*{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 13px;border-radius:22px;border:1px solid var(--line);background:rgb(13 18 54/.6);color:var(--ink);text-decoration:none;font-size:14px}
-.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}
 /* 尖頭アーチの窓 */
 .kinds button{--c:var(--kc);position:relative;height:52px;padding:10px 0 0;border-radius:50% 50% 10px 10px/62% 62% 10px 10px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:linear-gradient(color-mix(in srgb,var(--c) 16%,transparent),transparent);font:500 15px/1 var(--serif);color:var(--sub);transition:.25s}
 .kinds button[aria-checked=true]{color:#fff;background:linear-gradient(color-mix(in srgb,var(--c) 75%,transparent),color-mix(in srgb,var(--c) 22%,transparent));border-color:var(--c);box-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent)}
@@ -106,13 +108,14 @@ body[data-view=timer] #nav{display:none}
 #log,#review,#setup{padding:calc(var(--sat) + 16px) 20px calc(var(--sab) + 90px)}
 .daynav{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center}
 .daynav button{height:48px;font-size:30px;line-height:1}.daynav button:disabled{opacity:.25}
-.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin:14px 0 6px}
 .totals div{padding:22px 4px 12px;text-align:center;border-radius:50% 50% 12px 12px/34% 34% 12px 12px;border:1px solid color-mix(in srgb,var(--kc) 50%,transparent);background:linear-gradient(color-mix(in srgb,var(--kc) 34%,transparent),rgb(13 18 54/.6));font:500 14px/1.5 var(--serif)}
 .totals b{display:block;font:600 27px/1.2 var(--num);font-variant-numeric:lining-nums}
 .sessions{list-style:none;margin:0;padding:0}
 .sessions li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;min-height:48px;border-bottom:1px solid var(--line);font-size:15px}
 .sessions li::before{content:"";width:9px;height:9px;rotate:45deg;background:var(--kc)}
-.sessions button{width:44px;height:44px;color:var(--sub);font-size:20px}
+.sessions .edit{padding:8px 0;text-align:left;font-size:15px;overflow-wrap:anywhere}.sessions small{display:block;font-size:13px;color:var(--sub)}
+.sessions .del{width:44px;height:44px;color:var(--sub);font-size:20px}
 .sessions .none{display:block;padding:10px 0;color:var(--sub)}.sessions .none::before{content:none}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 label{font-size:14px;color:var(--sub)}label input,label textarea{display:block;margin-top:4px;color:var(--ink)}
@@ -121,6 +124,32 @@ label{font-size:14px;color:var(--sub)}label input,label textarea{display:block;m
 #send{margin-top:10px}.msg{font-size:14px;color:var(--sub);min-height:1.6em;margin-top:6px}
 details{margin-top:8px}summary{min-height:44px;display:flex;align-items:center;color:var(--sub);font-size:15px;cursor:pointer}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;padding:14px;border-radius:12px;background:rgb(6 10 34/.6);border:1px solid var(--line)}.path{font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+/* 季節：#motes の見た目 */
+body[data-motes] #motes i{bottom:auto;top:-16px;animation-name:fall}
+[data-motes=snow] #motes i{width:5px;height:5px;background:#f4f8ff;box-shadow:0 0 6px rgb(220 235 255/.7)}
+[data-motes=petal] #motes i{width:9px;height:7px;border-radius:80% 10% 80% 30%;background:#ffc9dc;box-shadow:none}
+[data-motes=leaf] #motes i{width:10px;height:7px;border-radius:90% 0;background:#e0893f;box-shadow:none}[data-motes=leaf] #motes i:nth-child(2n){background:#c8503c}
+body[data-motes=firefly] #motes i{top:auto;bottom:18%;background:#e9ff9a;box-shadow:0 0 10px 3px rgb(200 255 110/.6);animation-name:firefly}
+@keyframes fall{8%{opacity:.85}85%{opacity:.6}100%{opacity:0;transform:translate(46px,104vh) rotate(420deg)}}
+@keyframes firefly{20%{opacity:.9}45%{opacity:.15}70%{opacity:.8}100%{opacity:0;transform:translate(60px,-46vh)}}
+/* バラ窓 */
+.rw{display:block;width:min(74vw,300px);margin:4px auto 0;filter:drop-shadow(0 0 16px rgb(130 190 255/.3))}
+.rw .frame{fill:rgb(10 15 48/.6);stroke:#c5d8ff;stroke-width:1.2;stroke-opacity:.6}.rw .pane{fill:rgb(20 28 74/.8);stroke:#c5d8ff;stroke-width:.7;stroke-opacity:.4}.rw .pane.now{stroke:#fff;stroke-width:1.8;stroke-opacity:1}
+.rw text{fill:#fff;font:700 17px/1 var(--serif)}
+.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px;margin-top:14px}.gallery figure{margin:0;text-align:center}.gallery .rw{width:100%;margin:0;filter:none}.gallery figcaption{margin-top:4px;font-size:11px;color:var(--sub)}
+#rvMore .msg{text-align:center}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.tags span{padding:5px 12px;border:1px solid var(--line);border-radius:16px;font-size:14px}.tags b{margin-left:6px;font-weight:400;color:var(--sub)}
+a.ghost{text-decoration:none;color:var(--ink)}#rvMore section>.ghost{margin-top:32px}#logMore:not(:empty){margin-top:10px}
+/* 絵だけを眺める */
+.view>*,#nav,#rose{transition:opacity .4s}body.quiet:is([data-view=home],[data-view=timer]) :is(.view>*,#nav,#rose){opacity:0;pointer-events:none!important}body.quiet :is(.dock)>*{pointer-events:none!important}
+#chara,#scene{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body:is([data-view=log],[data-view=review],[data-view=setup]) #motes{display:none}
+/* 目標・過去の今日・設定 */
+.rows .meter{flex-wrap:wrap;padding:10px 0}.meter .track{flex:none;width:100%;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--c) calc(var(--g)*100%),rgb(174 205 255/.14) 0)}
+.past{list-style:none;margin:6px 0 0;padding:0}.past button{display:block;width:100%;padding:12px 0;text-align:left;border-bottom:1px solid var(--line);font-size:15px;line-height:1.6;overflow-wrap:anywhere}.past :is(small,span){display:block}.past small{font-size:12px;color:var(--sub)}.past .quote{font-family:var(--serif);color:#dbe5ff}
+#recent{margin-top:10px}#recent button{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.kindset{display:grid;gap:8px}.kindset div{display:grid;grid-template-columns:12px 1fr auto;align-items:center;gap:10px}.kindset i{width:12px;height:12px;border-radius:3px;background:var(--c)}.kindset label{display:flex;align-items:center;gap:6px}.kindset label input{width:76px;margin:0}
+.toggles label{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;border-bottom:1px solid var(--line);font-size:16px;color:var(--ink)}.toggles small{display:block;font-size:13px;color:var(--sub);line-height:1.5}.toggles input{flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:#6fb8ff}
 /* ふりかえり */
 .seg{display:grid;grid-template-columns:1fr 1fr;width:180px;margin:4px auto 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{min-height:44px;font:500 15px/1 var(--serif);color:var(--sub)}.seg button[aria-pressed=true]{background:rgb(174 205 255/.18);color:#fff}

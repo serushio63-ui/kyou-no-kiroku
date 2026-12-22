@@ -1,10 +1,18 @@
 // 記録の保存と日付の計算。朝4時までは前の日として扱う。
+import { BASE_KINDS, OTHER } from './config.js';
 const KEY = 'kiroku-v2', OLD = 'homeapp-draft-v1', OLDWX = 'homeapp-weather-v1';
-export const KINDS = {
-  study: { name: '勉強', color: '#6fdcff', bar: '#22a5c9', hint: '何を勉強する？', field: 'study_min' },
-  read: { name: '読書', color: '#d59bff', bar: '#8b54e8', hint: '本のタイトル', field: 'read_min' },
-  work: { name: '作業', color: '#ffcf7a', bar: '#cc8a1c', hint: '何をする？', field: 'work_min' },
-};
+// 使っている種類。名前は設定で変えられる。start=false は、もう始めないが過去の記録には残る種類
+export const KINDS = {};
+export function applyNames() {
+  for (const k in KINDS) delete KINDS[k];
+  const used = new Set(S.sessions.map(s => s.kind));
+  for (const [k, o] of Object.entries(BASE_KINDS)) {
+    const name = String(S.names[k] ?? o.name).trim();
+    if (name) KINDS[k] = { ...o, name, start: true }; else if (used.has(k)) KINDS[k] = { ...o, name: o.name || OTHER.name, start: false };
+  }
+  for (const k of used) if (!KINDS[k]) KINDS[k] = { ...OTHER, start: false };
+  if (!Object.values(KINDS).some(o => o.start)) KINDS.study = { ...BASE_KINDS.study, start: true };
+}
 export const TPL = 'diary/log/{Y}/{D}.md';
 const pad = n => String(n).padStart(2, '0');
 export const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -16,9 +24,16 @@ export const label = day => { const [y, m, d] = day.split('-').map(Number); retu
 export const hm = m => m >= 60 ? `${Math.floor(m / 60)}時間${pad(m % 60)}分` : `${m}分`;
 
 const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-const blank = () => ({ vault: 'secretary', tpl: TPL, since: today(), sessions: [], days: {}, running: null, last: {} });
-export const valid = s => !!s && Array.isArray(s.sessions) && s.sessions.every(x => x && KINDS[x.kind] && Number.isFinite(x.min) && typeof x.day === 'string')
+const blank = () => ({ vault: 'secretary', tpl: TPL, since: today(), sessions: [], days: {}, running: null, last: {}, names: {}, goals: {}, off: [], myLines: '', backupAt: 0 });
+export const valid = s => !!s && Array.isArray(s.sessions) && s.sessions.every(x => x && typeof x.kind === 'string' && Number.isFinite(x.min) && /^\d{4}-\d\d-\d\d$/.test(x.day))
   && !!s.days && typeof s.days === 'object';
+// 新しく増えた項目は初期値で補い、形のおかしい項目は初期値に戻す
+function fit(s) {
+  const b = blank(), o = { ...b, ...s };
+  for (const k of ['names', 'goals', 'last']) if (!o[k] || typeof o[k] !== 'object') o[k] = b[k];
+  if (!Array.isArray(o.off)) o.off = []; if (typeof o.myLines !== 'string') o.myLines = '';
+  return o;
+}
 
 function migrate() {
   const s = blank(), o = read(OLD), w = read(OLDWX);
@@ -34,12 +49,15 @@ function migrate() {
   return s;
 }
 const kept = read(KEY);
-export let S = valid(kept) ? { ...blank(), ...kept } : migrate();
+if (kept && !valid(kept)) try { localStorage.setItem(`${KEY}-broken`, localStorage.getItem(KEY)); } catch {}   // 読めない記録も消さずに取っておく
+export let S = valid(kept) ? fit(kept) : migrate();
+applyNames();
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } };
-export const replaceAll = s => { S = { ...blank(), ...s, running: null }; return save(); };
+export const replaceAll = s => { S = fit({ ...s, running: null }); applyNames(); return save(); };
 export const day = d => S.days[d] ??= {};
 export const sessionsOf = d => S.sessions.filter(s => s.day === d).sort((a, b) => (a.start || 0) - (b.start || 0));
 export const total = (d, kind) => sessionsOf(d).reduce((n, s) => n + (!kind || s.kind === kind ? s.min : 0), 0);
 export const hasData = d => { const x = S.days[d]; return S.sessions.some(s => s.day === d) || !!x && !!(x.wake || x.sleep || x.note?.trim()); };
 export function addSession(s) { S.sessions.push({ id: crypto.randomUUID?.() || String(Date.now() + Math.random()), ...s }); save(); }
 export function removeSession(id) { S.sessions = S.sessions.filter(s => s.id !== id); save(); }
+export const updateSession = (id, x) => { const s = S.sessions.find(v => v.id === id); if (s) Object.assign(s, x); return save(); };

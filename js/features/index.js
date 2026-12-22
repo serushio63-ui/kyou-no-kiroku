@@ -1,0 +1,37 @@
+// 機能の一覧。1機能=1ファイル。外すときは、ここの1行を消すか、設定画面でオフにする。
+// 使える差し込み口（どれも省略できる）：
+//   lines(d)    ホームの挨拶に混ぜる、せりふの key の配列
+//   special(d)  特別な日のせりふの key（優先して出る）
+//   tap()       触った時のせりふの key
+//   chips(d, api)   ホームの小さなボタン [{ text, act }]
+//   home(d, api)    ホームを描いた後の飾りつけ（オフの時は off() が呼ばれる）
+//   review(o, api)  ふりかえりの下に足す要素。o = { days, unit, today }
+//   log(d)      きろくの日記欄の下に足す要素
+//   done(before, after)  記録した直後のひと言。before/after は合計の分数
+// api = { go, start(kind, title, goal), openDay(d) }
+import { S } from '../store.js';
+import season from './season.js';
+import again from './again.js';
+import goals from './goals.js';
+import rosewindow from './rosewindow.js';
+import bond from './bond.js';
+import past from './past.js';
+import highlights from './highlights.js';
+import material from './material.js';
+import exporter from './export.js';
+import quiet from './quiet.js';
+import backup from './backup.js';
+
+export const ALL = [season, again, goals, highlights, rosewindow, bond, past, exporter, material, quiet, backup];
+export const on = f => !S.off.includes(f.id);
+// 1つが失敗しても、ほかの機能と本体は止めない
+export function run(hook, ...args) {
+  const out = [];
+  for (const f of ALL) {
+    try {
+      if (!on(f)) { if (hook === 'home') f.off?.(); continue; }
+      const r = f[hook]?.(...args); if (r != null) out.push(r);
+    } catch (e) { console.error(`機能 ${f.id}`, e); }
+  }
+  return out.flat();
+}

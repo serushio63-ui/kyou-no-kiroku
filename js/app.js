@@ -2,16 +2,18 @@ import * as st from './store.js';
 import { KINDS, label, hm, today, shift, dayOf } from './store.js';
 import { target, parseDiary } from './obsidian.js';
 import { weather } from './weather.js';
-import { pick, mood } from './lines.js';
+import { LINES, pick, mood } from './lines.js';
 import { phase, moonText, moonPath } from './moon.js';
 import * as ch from './character.js';
 import * as rv from './review.js';
 import { streak, nights } from './review.js';
+import { ALL, on, run } from './features/index.js';
+import { BASE_KINDS, RECENT_TITLES } from './config.js';
+import { $, el, button, clock2 } from './ui.js';
 import * as rose from './rose.js';
 
-const $ = id => document.getElementById(id);
 const S = () => st.S;
-let view = 'home', kind = KINDS[S().last.kind] ? S().last.kind : 'study', cur = today(), lock = null, reached = false, settle;
+let view = 'home', kind = KINDS[S().last.kind]?.start ? S().last.kind : Object.keys(KINDS).find(k => KINDS[k].start), cur = today(), lock = null, reached = false, settle;
 
 function say(k, where = 'line') {
   const [f, text, p, once] = pick(...[k].flat());
@@ -28,8 +30,10 @@ function greeting() {
   if (w && w.max >= 30) out.push('hot');
   if (w && w.max != null && w.max <= 8) out.push('cold');
   if (streak(d) >= 3) out.push('streak');
-  return out;
+  const sp = run('special', d); if (sp.length && Math.random() < .6) return sp;
+  return [...out, ...sp, ...run('lines', d), ...mine()];
 }
+const mine = () => { LINES.mine = S().myLines.split('\n').map(t => t.trim()).filter(Boolean).map(t => ['normal', t]); return LINES.mine.length ? ['mine'] : []; };
 const running = () => ['run', S().running.kind];
 
 function go(v) {
@@ -41,13 +45,13 @@ function go(v) {
   if (v === 'home') { ch.pose(); say(greeting()); home(); if (Object.values(S().days).some(x => x.wx)) autoWx(today()); }
   if (v === 'log') { cur = today(); logView(); autoWx(cur); }
   if (v === 'review') rv.show();
-  if (v === 'setup') { $('vault').value = S().vault; $('tpl').value = S().tpl; }
+  if (v === 'setup') { $('vault').value = S().vault; $('tpl').value = S().tpl; settings(); }
 }
 
 /* ---- ホーム ---- */
 function kinds(box, get, set) {
   box.setAttribute('role', 'radiogroup');
-  box.replaceChildren(...Object.entries(KINDS).map(([k, o]) => {
+  box.replaceChildren(...Object.entries(KINDS).filter(([k, o]) => o.start || k === get()).map(([k, o]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = o.name; b.style.setProperty('--kc', o.color);
     b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', get() === k);
@@ -61,13 +65,18 @@ function setKind(k) {
 }
 // 今日の時間を見せる札。押すと、はじめる準備の小さな窓が開く
 function tiles(d) {
-  $('kinds').replaceChildren(...Object.entries(KINDS).map(([k, o]) => {
+  const list = Object.entries(KINDS).filter(([, o]) => o.start); $('kinds').style.setProperty('--n', list.length);
+  $('kinds').replaceChildren(...list.map(([k, o]) => {
     const b = document.createElement('button'), t = document.createElement('b'), n = st.total(d, k);
-    b.type = 'button'; b.style.setProperty('--kc', o.color); b.setAttribute('aria-label', `${o.name}をはじめる。今日は${hm(n)}`);
-    t.textContent = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; b.append(o.name, t);
-    b.onclick = () => { setKind(k); $('bHead').textContent = o.name; $('begin').showModal(); $('start').focus(); };
+    b.type = 'button'; b.dataset.k = k; b.style.setProperty('--kc', o.color); b.setAttribute('aria-label', `${o.name}をはじめる。今日は${hm(n)}`);
+    t.textContent = clock2(n); b.append(o.name, t);
+    b.onclick = () => { setKind(k); $('bHead').textContent = o.name; recent(k); $('begin').showModal(); $('start').focus(); };
     return b;
   }));
+}
+function recent(k) {
+  const ts = [...new Set(S().sessions.filter(s => s.kind === k && s.title).map(s => s.title).reverse())].slice(0, RECENT_TITLES);
+  $('recent').replaceChildren(...ts.map(t => button('', t, () => { $('title').value = t; })));
 }
 $('begin').onclick = e => { if (e.target === $('begin')) $('begin').close(); };
 function summary(d) {
@@ -91,12 +100,13 @@ function chip(text, f, href) {
 }
 function home() {
   const d = today(), x = S().days[d] || {}, h = new Date().getHours();
-  summary(d); tiles(d);
+  summary(d); tiles(d); run('home', d, api);
   $('quick').replaceChildren();
   if (document.body.dataset.figure === 'none') chip('キャラクターを読み込む', () => go('setup'));
   const stamp = (key, line) => () => { st.day(d)[key] = st.clock(Date.now()); st.save(); home(); const [p] = say(line); ch.pose(p, 'nod'); };
   if (!x.wake && h >= 4 && h < 12) chip('いま起きた', stamp('wake', 'wake'));
   if (!x.sleep && (h >= 21 || h < 4)) chip('もう寝る', stamp('sleep', 'sleep'));
+  for (const c of run('chips', d, api)) chip(c.text, c.act);
   const y = shift(d, -1);
   for (const [day, name] of [[y, '昨日の分を送る'], [d, '今日の分を送る']])
     if (unsent(day) && (day === y || h >= 21 || h < 4)) chip(name, () => { sent(day); setTimeout(home, 800); }, target(day).url);
@@ -105,7 +115,7 @@ $('cheer').onclick = ch.uncheer;
 $('chara').onclick = $('scene').onclick = () => {
   clearTimeout(settle);
   if (view === 'timer') { const p = S().running?.pausedAt; say(p ? 'pause' : running(), 'tLine'); if (!p) { ch.face('joy'); settle = setTimeout(() => view === 'timer' && !S().running?.pausedAt && ch.face('calm'), 2500); } return; }
-  const [p, once] = say('tap'); ch.pose(p, once || 'nod');
+  const [p, once] = say(['tap', ...run('tap'), ...mine()]); ch.pose(p, once || 'nod');
   settle = setTimeout(() => view === 'home' && rest(), 4500);
 };
 
@@ -114,12 +124,13 @@ const elapsed = r => (r.pausedAt || Date.now()) - r.start - r.paused;
 async function awake(on) {
   try { if (on && !lock) { lock = await navigator.wakeLock?.request('screen') || null; lock?.addEventListener('release', () => { lock = null; }); } else if (!on) { await lock?.release(); lock = null; } } catch { lock = null; }
 }
-$('start').onclick = () => {
-  const title = $('title').value.trim(); $('begin').close();
-  Object.assign(S().last, { kind, [kind]: title, goal: $('goal').value });
-  S().running = { kind, title, start: Date.now(), paused: 0, pausedAt: 0, goal: Number($('goal').value) || 0 };
+$('start').onclick = () => { $('begin').close(); begin(kind, $('title').value.trim(), $('goal').value); };
+function begin(kind, title, goal = 0) {
+  Object.assign(S().last, { kind, [kind]: title, goal });
+  S().running = { kind, title, start: Date.now(), paused: 0, pausedAt: 0, goal: Number(goal) || 0 };
   st.save(); reached = false; openTimer(); say('start', 'tLine');
-};
+}
+const api = { go, start: begin, openDay: d => { go('log'); cur = d; logView(); } };
 function openTimer() {
   const r = S().running; setKind(r.kind); go('timer');
   $('tKind').textContent = r.title || KINDS[r.kind].name;
@@ -146,21 +157,22 @@ $('pause').onclick = () => {
 let fin = null;
 function finish(o) {
   fin = o;
-  $('fHead').textContent = o.manual ? '時間を足す' : 'おつかれさま';
-  $('fMin').value = o.min; $('fTitle').value = o.title; $('fDrop').hidden = !!o.manual;
+  $('fHead').textContent = o.id ? '記録を直す' : o.manual ? '時間を足す' : 'おつかれさま';
+  $('fMin').value = o.min; $('fTitle').value = o.title; $('fMemo').value = o.memo || ''; $('fDrop').hidden = !!o.manual;
   const box = $('fKinds'); box.className = 'kinds'; kinds(box, () => fin.kind, k => { fin.kind = k; });
   $('fin').returnValue = ''; $('fin').showModal(); $('fSave').focus();
 }
 $('stop').onclick = () => { const r = S().running; finish({ kind: r.kind, title: r.title, min: Math.max(1, Math.round(elapsed(r) / 60000)), start: r.start, day: dayOf(r.start) }); };
-$('addS').onclick = () => finish({ manual: true, kind: 'study', title: '', min: 30, day: cur });
+$('addS').onclick = () => finish({ manual: true, kind: Object.keys(KINDS).find(k => KINDS[k].start), title: '', min: 30, day: cur });
 $('fin').onclose = () => {
   const v = $('fin').returnValue, o = fin; fin = null;
   if (v !== 'save' && v !== 'drop') return;
   const min = Math.min(1440, Math.max(0, Math.round(Number($('fMin').value)) || 0));
-  if (v === 'save' && min) st.addSession({ kind: o.kind, title: $('fTitle').value.trim(), min, day: o.day, ...(o.start && { start: o.start }) });
+  const x = { kind: o.kind, title: $('fTitle').value.trim(), memo: $('fMemo').value.trim(), min, day: o.day, ...(o.start && { start: o.start }) }, sum = () => S().sessions.reduce((p, s) => p + s.min, 0), before = sum();
+  if (v === 'save' && min) o.id ? st.updateSession(o.id, x) : st.addSession(x);
   if (o.manual) return logView();
   S().running = null; st.save(); awake(false); document.body.classList.remove('paused'); go('home');
-  if (v === 'save' && min) { say('done'); ch.pose('normal', 'hop'); ch.cheer($('line').textContent); }
+  if (v === 'save' && min) { const l = run('done', before, sum()); say('done'); if (l.length) { $('line').textContent = l[1]; ch.face(l[0]); } ch.pose('normal', 'hop'); ch.cheer($('line').textContent); }
 };
 
 /* ---- きろく ---- */
@@ -169,19 +181,18 @@ function logView() {
   $('lDate').textContent = label(cur); $('next').disabled = cur >= today();
   $('totals').replaceChildren(...Object.entries(KINDS).map(([k, o]) => {
     const e = document.createElement('div'), b = document.createElement('b'), n = st.total(cur, k);
-    e.style.setProperty('--kc', o.color); b.textContent = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; e.append(b, o.name); return e;
+    e.style.setProperty('--kc', o.color); b.textContent = clock2(n); e.append(b, o.name); return e;
   }));
   const list = st.sessionsOf(cur);
   $('sessions').replaceChildren(...(list.length ? list.map(s => {
-    const li = document.createElement('li'), t = document.createElement('span'), b = document.createElement('button');
+    const li = el('li'), text = `${s.start ? st.clock(s.start) + '　' : ''}${s.title || KINDS[s.kind].name}　${hm(s.min)}`;
     li.style.setProperty('--kc', KINDS[s.kind].color);
-    t.textContent = `${s.start ? st.clock(s.start) + '　' : ''}${s.title || KINDS[s.kind].name}　${hm(s.min)}`;
-    b.type = 'button'; b.textContent = '×'; b.setAttribute('aria-label', `${t.textContent} を消す`);
-    b.onclick = () => { if (confirm('この記録を消しますか？')) { st.removeSession(s.id); logView(); } };
+    const t = button('edit', text, () => finish({ ...s, manual: true })), b = button('del', '×', () => { if (confirm('この記録を消しますか？')) { st.removeSession(s.id); logView(); } });
+    t.setAttribute('aria-label', `${text} を直す`); b.setAttribute('aria-label', `${text} を消す`); if (s.memo) t.append(el('small', '', s.memo));
     li.append(t, b); return li;
   }) : [Object.assign(document.createElement('li'), { className: 'none', textContent: 'まだ記録がありません。' })]));
   for (const k of ['wake', 'sleep', 'note']) $(k).value = x[k] || '';
-  $('msg').textContent = ''; refresh(); calendar();
+  $('msg').textContent = ''; $('logMore').replaceChildren(...run('log', cur)); refresh(); calendar();
 }
 function refresh() {
   const x = S().days[cur] || {}, o = target(cur), p = parseDiary(x.note);
@@ -235,6 +246,22 @@ function calendar() {
 }
 
 /* ---- 設定 ---- */
+function settings() {
+  $('kindSet').replaceChildren(...Object.entries(BASE_KINDS).map(([k, o]) => {
+    const row = el('div'), n = el('input'), g = el('input'), h = el('label', '', '週'); row.style.setProperty('--c', o.bar);
+    n.type = 'text'; n.maxLength = 6; n.value = S().names[k] ?? o.name; n.placeholder = '（使わない）'; n.setAttribute('aria-label', `${o.name || '4つ目の種類'}の名前`);
+    g.type = 'number'; g.min = 0; g.max = 100; g.step = .5; g.inputMode = 'decimal'; g.value = (S().goals[k] || 0) / 60; g.setAttribute('aria-label', `${o.name || '4つ目の種類'}の週の目標（時間）`);
+    n.oninput = () => { S().names[k] = n.value.trim(); st.applyNames(); st.save(); };
+    g.oninput = () => { S().goals[k] = Math.max(0, Math.round(Number(g.value) * 60) || 0); st.save(); };
+    h.append(g, '時間'); row.append(el('i'), n, h); return row;
+  }));
+  $('myLines').value = S().myLines;
+  $('features').replaceChildren(...ALL.map(f => {
+    const l = el('label'), c = el('input'), t = el('span', '', f.name); c.type = 'checkbox'; c.checked = on(f); t.append(el('small', '', f.note));
+    c.onchange = () => { S().off = S().off.filter(x => x !== f.id); if (!c.checked) S().off.push(f.id); st.save(); }; l.append(t, c); return l;
+  }));
+}
+$('myLines').oninput = () => { S().myLines = $('myLines').value; st.save(); };
 for (const k of ['vault', 'tpl']) $(k).addEventListener('input', () => { S()[k] = $(k).value; st.save(); });
 const readJson = async i => { const f = i.files[0]; i.value = ''; return f ? JSON.parse(await f.text()) : null; };
 $('pack').onchange = async e => {
@@ -250,7 +277,7 @@ $('bkOut').onclick = async () => {
   try {
     if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] });
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-    $('bkMsg').textContent = '書き出しました。';
+    S().backupAt = Date.now(); st.save(); $('bkMsg').textContent = '書き出しました。';
   } catch (e) { if (e.name !== 'AbortError') $('bkMsg').textContent = '書き出せませんでした。'; }
 };
 $('bkIn').onchange = async e => {
@@ -259,7 +286,7 @@ $('bkIn').onchange = async e => {
     if (!st.valid(b)) throw 0;
     if (!confirm('いまの記録を、バックアップの内容で置き換えますか？')) return;
     if (!st.replaceAll(b)) throw 0;
-    $('vault').value = S().vault; $('tpl').value = S().tpl; $('bkMsg').textContent = '読み込みました。';
+    $('vault').value = S().vault; $('tpl').value = S().tpl; settings(); $('bkMsg').textContent = '読み込みました。';
   } catch { $('bkMsg').textContent = '読み込めませんでした。書き出したファイルを選んでください。'; }
 };
 
@@ -278,7 +305,7 @@ for (let i = 0; i < 9; i++) { const m = document.createElement('i'); m.style.css
 const dock = new ResizeObserver(es => { for (const e of es) if (e.target.offsetHeight) document.documentElement.style.setProperty('--dock', `${e.target.offsetHeight}px`); });
 for (const d of document.querySelectorAll('.dock')) dock.observe(d);
 rose.build($('rose').querySelector('svg'));
-rv.init(d => { go('log'); cur = d; logView(); }); $('toReview').onclick = () => go('review');
+rv.init(api); $('toReview').onclick = () => go('review');
 setKind(kind); $('goal').value = S().last.goal || '0';
 st.save(); await ch.load();
 S().running ? openTimer() : go('home');

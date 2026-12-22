@@ -52,6 +52,7 @@
   <div class="wx"><span id="wx"></span><button id="wxBtn" class="text" type="button">取得する</button></div>
   <label class="block">日記<textarea id="note" placeholder="Claudeが仕上げた日記をそのまま貼る。ひとことだけでも。"></textarea></label>
   <div class="wx"><span id="parsed"></span><button id="paste" class="text" type="button">貼り付け</button></div>
+  <div id="logMore"></div>
   <a id="send" class="primary" href="#">Obsidianに送る</a>
   <p id="msg" class="msg" role="status"></p>
   <details><summary>書き込まれる中身</summary><p class="path" id="path"></p><pre id="pv"></pre><div class="two"><button id="cpUrl" class="ghost" type="button">送信リンクをコピー</button><button id="cpMd" class="ghost" type="button">中身をコピー</button></div></details>
@@ -68,6 +69,7 @@
   <ul id="rvKinds" class="rows"></ul>
   <div id="rvStats" class="stats"></div>
   <h2>取り組んだこと</h2><ul id="rvTitles" class="rows"></ul>
+  <div id="rvMore"></div>
   <details><summary>表で見る</summary><div id="rvTable"></div></details>
 </section>
 
@@ -78,6 +80,13 @@
   <label class="ghost file">着せ替えファイルを読み込む<input id="pack" type="file" accept=".json,application/json"></label>
   <button id="packReset" class="text" type="button">着せ替えを外す</button>
   <p class="msg" id="packMsg" role="status"></p>
+  <h2>記録の種類と、週の目標</h2>
+  <div id="kindSet" class="kindset"></div>
+  <p class="msg">名前を空にすると、ホームから消えます。目標は0なら無しです。</p>
+  <h2>こいしに言ってほしいこと</h2>
+  <textarea id="myLines" aria-label="足すせりふ" placeholder="1行に1つ。ホームを開いた時や触った時に混ざります。"></textarea>
+  <h2>機能</h2>
+  <div id="features" class="toggles"></div>
   <h2>Obsidian</h2>
   <label class="block">Vault名<input id="vault" type="text" autocomplete="off"></label>
   <label class="block">保存先（{Y}=年、{D}=日付）<input id="tpl" type="text" autocomplete="off"></label>
@@ -96,6 +105,7 @@
     <input id="title" type="text" maxlength="60" autocomplete="off" aria-label="内容">
     <select id="goal" aria-label="めやすの時間"><option value="0">時間は自由</option><option value="15">15分</option><option value="25">25分</option><option value="50">50分</option><option value="90">90分</option></select>
   </div>
+  <div id="recent" class="quick" role="group" aria-label="最近の題名"></div>
   <button id="start" class="primary" type="button">はじめる</button>
 </dialog>
 
@@ -106,6 +116,7 @@
   <div id="fKinds" class="kinds"></div>
   <label class="block">時間（分）<input id="fMin" type="number" inputmode="numeric" min="0" max="1440"></label>
   <label class="block">内容<input id="fTitle" type="text" maxlength="60" autocomplete="off"></label>
+  <label class="block">ひとこと（なくてもよい）<input id="fMemo" type="text" maxlength="120" autocomplete="off"></label>
   <button id="fSave" class="primary" value="save">記録する</button>
   <div class="two"><button id="fBack" class="text" value="back">戻る</button><button id="fDrop" class="text" value="drop">記録しない</button></div>
 </form></dialog>

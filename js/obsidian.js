@@ -33,15 +33,16 @@ export function markdown(d) {
   body.push(`- 起床：${x.wake || '—'}`, `- 就寝：${x.sleep || '—'}`);
   for (const k in KINDS) body.push(`- ${KINDS[k].name}：${list.some(s => s.kind === k) ? hm(total(d, k)) : '—'}`);
   if (list.length) body.push('', '## タイムログ', ...list.map(s =>
-    `- ${s.start ? `${clock(s.start)}〜 ` : ''}${KINDS[s.kind].name} ${hm(s.min)}${flat(s.title) ? `：${flat(s.title)}` : ''}`));
+    `- ${s.start ? `${clock(s.start)}〜 ` : ''}${KINDS[s.kind].name} ${hm(s.min)}${flat(s.title) ? `：${flat(s.title)}` : ''}${flat(s.memo) ? `（${flat(s.memo)}）` : ''}`));
   if (dy.body) body.push('', dy.body);
   return fm.concat(body).join('\n') + '\n';
 }
 
+export const uri = (path, text) => 'obsidian://advanced-uri?vault=' + encodeURIComponent(S.vault.trim() || 'secretary')
+  + '&filepath=' + encodeURIComponent(path) + '&mode=overwrite&data=' + encodeURIComponent(text);
 export function target(d) {
   let path = (S.tpl.trim() || TPL).replace(/\{Y\}/g, d.slice(0, 4)).replace(/\{D\}/g, d).replace(/^\/+/, '');
   if (!/\.md$/i.test(path)) path += '.md';
   const text = markdown(d);
-  return { path, text, url: 'obsidian://advanced-uri?vault=' + encodeURIComponent(S.vault.trim() || 'secretary')
-    + '&filepath=' + encodeURIComponent(path) + '&mode=overwrite&data=' + encodeURIComponent(text) };
+  return { path, text, url: uri(path, text) };
 }

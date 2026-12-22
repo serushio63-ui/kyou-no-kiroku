@@ -1,0 +1,10 @@
+// 季節：舞うものを変え、季節と特別な日のせりふを混ぜる。日付は config.js の SEASONS と DAYS。
+import { SEASONS, DAYS } from '../config.js';
+const of = d => { const m = Number(d.slice(5, 7)); return SEASONS.find(s => s[0].includes(m)); };
+export default {
+  id: 'season', name: '季節', note: '桜や雪が舞い、行事の日には専用のせりふが出る',
+  lines: d => [of(d)[3]],
+  special: d => { const k = DAYS[`${Number(d.slice(5, 7))}-${Number(d.slice(8))}`]; return k ? [k] : []; },
+  home(d) { document.body.dataset.motes = of(d)[2]; },
+  off() { delete document.body.dataset.motes; },
+};

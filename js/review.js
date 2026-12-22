@@ -4,20 +4,14 @@ import { KINDS, hm, label, shift, today } from './store.js';
 import { parseDiary } from './obsidian.js';
 import { pick } from './lines.js';
 
-const $ = id => document.getElementById(id);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+import { $, el, md, clock2 as hhmm, kanji } from './ui.js';
+import { run } from './features/index.js';
+
 const at = d => new Date(`${d}T12:00`);
-const md = d => { const [, m, n] = d.split('-').map(Number); return `${m}月${n}日`; };
 const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-const hhmm = n => `${Math.floor(n / 60)}:${String(Math.round(n) % 60).padStart(2, '0')}`;
 const avg = a => a.length ? a.reduce((p, c) => p + c, 0) / a.length : null;
 
 // 連続した日数を「第四夜」と数える
-export function kanji(n) {
-  const D = '〇一二三四五六七八九', U = ['', '十', '百', '千']; let s = '';
-  [...String(n)].reverse().forEach((c, i) => { if (c !== '0') s = (c === '1' && i ? '' : D[c]) + U[i] + s; });
-  return s;
-}
 export const nights = n => n > 0 ? `第${kanji(n)}夜` : '';
 export function streak(d) { let n = 0; for (let v = st.total(d) ? d : shift(d, -1); st.total(v); v = shift(v, -1)) n++; return n; }
 export function longest() {
@@ -26,7 +20,7 @@ export function longest() {
   return best;
 }
 
-let unit = 'week', back = 0, sel = '', open = () => {};
+let unit = 'week', back = 0, sel = '', api = {};
 // back = いくつ前の週・月か（0=今）
 export function range(u, b, t = today()) {
   if (u === 'week') { const s = shift(t, -at(t).getDay() - 7 * b); return [...Array(7)].map((_, i) => shift(s, i)); }
@@ -57,7 +51,7 @@ const ceil = m => 60 * ([1, 2, 4, 6, 8, 10, 12, 16, 20, 24].find(h => h * 60 >= 
 function detail(days) {
   const box = $('rvDay'); box.replaceChildren(); if (!sel || !days.includes(sel)) { box.append(el('span', '', '棒を押すと、その日の内訳が出ます')); return; }
   const parts = Object.entries(KINDS).filter(([k]) => st.total(sel, k)).map(([k, o]) => `${o.name} ${hm(st.total(sel, k))}`), b = el('button', 'text', 'この日を開く');
-  b.type = 'button'; const d = sel; b.onclick = () => open(d);
+  b.type = 'button'; const d = sel; b.onclick = () => api.openDay(d);
   box.append(el('span', '', `${label(sel)}　${parts.join('・') || '記録なし'}`), b);
 }
 export function render(talk) {
@@ -91,12 +85,13 @@ export function render(talk) {
   $('rvStats').replaceChildren(...cells.map(c => { const e = el('div'); e.append(el('span', '', c[0]), el('b', '', c[1]), el('small', '', c[2])); return e; }));
   $('rvTitles').replaceChildren(...(s.titles.length ? s.titles.map(o => { const li = el('li'), m = el('i'); li.style.setProperty('--c', KINDS[o.kind].bar); li.append(m, el('span', '', o.title), el('b', '', hm(o.min))); return li; })
     : [el('li', 'none', '題名をつけて記録すると、ここに並びます。')]));
+  $('rvMore').replaceChildren(...run('review', { days, unit, today: t }, api));
   const tb = el('table'), hr = el('tr'); hr.append(...['日', ...Object.values(KINDS).map(o => o.name), '合計'].map(x => { const h = el('th', '', x); h.scope = 'col'; return h; })); tb.append(hr);
   days.forEach((d, i) => { if (!s.by[i]) return; const r = el('tr'); r.append(el('td', '', md(d)), ...Object.keys(KINDS).map(k => el('td', '', hhmm(st.total(d, k)))), el('td', '', hhmm(s.by[i]))); tb.append(r); });
   $('rvTable').replaceChildren(tb);
 }
-export function init(f) {
-  open = f;
+export function init(a) {
+  api = a;
   for (const b of $('rvUnit').children) b.onclick = () => { unit = b.dataset.u; back = 0; sel = ''; render(true); };
   $('rvPrev').onclick = () => { back++; sel = ''; render(true); };
   $('rvNext').onclick = () => { if (back) back--; sel = ''; render(true); };
