@@ -26,7 +26,7 @@
 <section id="home" class="view">
   <header class="top">
     <div><h1 id="hDate"></h1><button id="hWx" type="button"></button><p id="hMoon"><svg viewBox="-10 -10 20 20" aria-hidden="true"><circle r="9"/><path/></svg><span></span></p><p id="hLife"></p></div>
-    <div class="sum"><p>今日<b id="hTotal"></b></p><div id="week" role="img"></div><p id="hStreak"></p></div>
+    <button id="toReview" class="sum" type="button" aria-describedby="week"><span>今日<b id="hTotal"></b></span><span id="week" role="img"></span><span id="hStreak"></span></button>
   </header>
   <div class="dock">
     <div id="quick" class="quick"></div>
@@ -58,6 +58,19 @@
   <h2 id="calT"></h2><div id="cal" class="cal"></div>
 </section>
 
+<section id="review" class="view" hidden>
+  <header class="daynav"><button id="rvPrev" type="button" aria-label="前へ">‹</button><h1 id="rvName"></h1><button id="rvNext" type="button" aria-label="次へ">›</button></header>
+  <div id="rvUnit" class="seg" role="group" aria-label="期間"><button type="button" data-u="week">週</button><button type="button" data-u="month">月</button></div>
+  <p class="hero"><b id="rvTotal"></b><span id="rvDiff"></span></p>
+  <p id="rvLine" class="line"></p>
+  <div id="rvChart" class="chart" role="group" aria-label="日ごとの時間"></div>
+  <div id="rvDay" class="wx" role="status"></div>
+  <ul id="rvKinds" class="rows"></ul>
+  <div id="rvStats" class="stats"></div>
+  <h2>取り組んだこと</h2><ul id="rvTitles" class="rows"></ul>
+  <details><summary>表で見る</summary><div id="rvTable"></div></details>
+</section>
+
 <section id="setup" class="view" hidden>
   <h1>設定</h1>
   <h2>キャラクターと背景</h2>
@@ -75,7 +88,7 @@
   <p class="msg" id="bkMsg" role="status"></p>
 </section>
 
-<nav id="nav"><button data-go="home" type="button">ホーム</button><button data-go="log" type="button">きろく</button><button data-go="setup" type="button">設定</button></nav>
+<nav id="nav"><button data-go="home" type="button">ホーム</button><button data-go="log" type="button">きろく</button><button data-go="review" type="button">ふりかえり</button><button data-go="setup" type="button">設定</button></nav>
 
 <dialog id="begin" aria-labelledby="bHead">
   <h2 id="bHead"></h2>

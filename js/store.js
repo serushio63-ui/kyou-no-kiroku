@@ -1,9 +1,9 @@
 // 記録の保存と日付の計算。朝4時までは前の日として扱う。
 const KEY = 'kiroku-v2', OLD = 'homeapp-draft-v1', OLDWX = 'homeapp-weather-v1';
 export const KINDS = {
-  study: { name: '勉強', color: '#6fdcff', hint: '何を勉強する？', field: 'study_min' },
-  read: { name: '読書', color: '#d59bff', hint: '本のタイトル', field: 'read_min' },
-  work: { name: '作業', color: '#ffcf7a', hint: '何をする？', field: 'work_min' },
+  study: { name: '勉強', color: '#6fdcff', bar: '#22a5c9', hint: '何を勉強する？', field: 'study_min' },
+  read: { name: '読書', color: '#d59bff', bar: '#8b54e8', hint: '本のタイトル', field: 'read_min' },
+  work: { name: '作業', color: '#ffcf7a', bar: '#cc8a1c', hint: '何をする？', field: 'work_min' },
 };
 export const TPL = 'diary/log/{Y}/{D}.md';
 const pad = n => String(n).padStart(2, '0');

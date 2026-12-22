@@ -5,6 +5,8 @@ import { weather } from './weather.js';
 import { pick, mood } from './lines.js';
 import { phase, moonText, moonPath } from './moon.js';
 import * as ch from './character.js';
+import * as rv from './review.js';
+import { streak, nights } from './review.js';
 import * as rose from './rose.js';
 
 const $ = id => document.getElementById(id);
@@ -33,11 +35,12 @@ const running = () => ['run', S().running.kind];
 function go(v) {
   clearTimeout(settle);
   view = v; document.body.dataset.view = v; ch.look();
-  for (const id of ['home', 'timer', 'log', 'setup']) $(id).hidden = id !== v;
+  for (const id of ['home', 'timer', 'log', 'review', 'setup']) $(id).hidden = id !== v;
   for (const b of $('nav').children) b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   scrollTo(0, 0);
   if (v === 'home') { ch.pose(); say(greeting()); home(); if (Object.values(S().days).some(x => x.wx)) autoWx(today()); }
   if (v === 'log') { cur = today(); logView(); autoWx(cur); }
+  if (v === 'review') rv.show();
   if (v === 'setup') { $('vault').value = S().vault; $('tpl').value = S().tpl; }
 }
 
@@ -67,7 +70,6 @@ function tiles(d) {
   }));
 }
 $('begin').onclick = e => { if (e.target === $('begin')) $('begin').close(); };
-function streak(d) { let n = 0; for (let v = st.total(d) ? d : shift(d, -1); st.total(v); v = shift(v, -1)) n++; return n; }
 function summary(d) {
   const x = S().days[d] || {}, days = [...Array(7)].map((_, i) => shift(d, i - 6)), ns = days.map(v => st.total(v)), top = Math.max(60, ...ns);
   $('hDate').textContent = label(d); $('hTotal').textContent = hm(ns[6]);
@@ -79,7 +81,7 @@ function summary(d) {
   $('week').setAttribute('aria-label', `この7日間の合計 ${hm(ns.reduce((p, c) => p + c, 0))}`);
   const p = phase(Date.now()), run = streak(d);
   $('hMoon').querySelector('path').setAttribute('d', moonPath(p)); $('hMoon').querySelector('span').textContent = moonText(d);
-  $('hStreak').textContent = run > 1 ? `${run}日つづいてる` : '';
+  $('hStreak').textContent = nights(run);
 }
 const unsent = d => st.hasData(d) && S().days[d]?.sent !== target(d).text;
 function chip(text, f, href) {
@@ -268,6 +270,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (view === 'timer') { tick(); awake(!S().running?.pausedAt); }
   else if (view === 'home') home();
+  else if (view === 'review') rv.render();
   else if (view === 'log' && seen !== today()) go('log');
   seen = today();
 });
@@ -275,6 +278,7 @@ for (let i = 0; i < 9; i++) { const m = document.createElement('i'); m.style.css
 const dock = new ResizeObserver(es => { for (const e of es) if (e.target.offsetHeight) document.documentElement.style.setProperty('--dock', `${e.target.offsetHeight}px`); });
 for (const d of document.querySelectorAll('.dock')) dock.observe(d);
 rose.build($('rose').querySelector('svg'));
+rv.init(d => { go('log'); cur = d; logView(); }); $('toReview').onclick = () => go('review');
 setKind(kind); $('goal').value = S().last.goal || '0';
 st.save(); await ch.load();
 S().running ? openTimer() : go('home');

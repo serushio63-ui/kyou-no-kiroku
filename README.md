@@ -13,6 +13,7 @@ iPhoneのホーム画面に置いて使う記録アプリ。タイマーで勉�
 | `js/lines.js` | せりふ（1行足すだけで増える） |
 | `js/store.js` | 保存、日付、記録の種類（`KINDS`） |
 | `js/obsidian.js` | Obsidianに書き込む中身 |
+| `js/review.js` | ふりかえり（週・月の集計とグラフ） |
 | `js/moon.js` | 月の満ち欠けの計算 |
 | `js/character.js` | 表情の組み合わせ（`FACES`）と着せ替え |
 | `js/rose.js` | タイマーのバラ窓 |
