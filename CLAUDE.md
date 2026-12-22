@@ -10,7 +10,9 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | 機能を足す・外す | `js/features/〇〇.js` を1つ作り、`js/features/index.js` に1行。差し込み口の説明も index.js の先頭にある |
 | ある機能の中身 | `js/features/` の同じ名前のファイル |
 | ふりかえりの集計・グラフ | `js/review.js` |
-| Obsidianに書く日々の中身 | `js/obsidian.js` |
+| Obsidianに書く日々の中身、上書き・追記 | `js/obsidian.js` |
+| 予定とやること（画面と小窓） | `js/plan.js`。ホームに出す分は `js/features/plan.js` |
+| Googleカレンダーとの受け渡し | `js/gcal.js`（利用者のGoogleに置くスクリプトも中にある。変えた時は、利用者に貼り直しとデプロイし直しを頼む） |
 | 大きさ・位置・色 | `css/style.css`（見出しコメントで検索） |
 | 画面の流れ、タイマー、きろく、設定 | `js/app.js`（`/* ---- 〇〇 ---- */` で検索） |
 | 絵、表情、一枚絵 | `js/character.js` |
@@ -18,6 +20,7 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 利用者が設定画面だけで変えられるもの：種類の名前（4つまで）、週の目標、自分のせりふ、各機能のオン・オフ。
 
 ## 守ること
+- Googleの合言葉とURLは `kiroku-gcal` に別に置き、バックアップにもリポジトリにも入れない。
 - 記録は端末の `localStorage`（`kiroku-v2`）にしか無い。項目を増やす時は `store.js` の `blank()` に初期値を足す。既存の項目の形や名前は変えない。種類の key（study など）も変えない。
 - キャラクターの絵はリポジトリに入れない（公開のため）。着せ替えファイルとして端末に読み込む。
 - 利用者の文字は `textContent` で入れる（`innerHTML` を使わない）。
@@ -27,5 +30,5 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 - グラフの色は `config.js` の `bar` を使う（色覚の違いを確認済みの組み合わせ）。
 
 ## 確かめ方
-- `node tests/unit.mjs`（月、せりふ）と `node tests/app.test.js`（画面、約20秒）
+- `node tests/unit.mjs`（月、せりふ、追記、くり返し、Googleのスクリプト）と `node tests/app.test.js`（画面、約20秒）
 - 一部だけ：`node tests/app.test.js 目標`　画面写真：`SHOT=<フォルダ>` を前につける

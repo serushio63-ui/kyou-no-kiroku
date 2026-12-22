@@ -1,11 +1,14 @@
 // 日記の材料：その日の記録を、Claudeの日記プロジェクトに貼れる文章にする。
 import { S, KINDS, sessionsOf, clock, hm, label } from '../store.js';
+import { eventsOn, doneOn } from '../plan.js';
 import { el, button } from '../ui.js';
 export function material(d) {
   const x = S.days[d] || {}, out = [`${label(d)}の記録です。これを踏まえて、日記の聞き取りを始めてください。`];
   if (x.wake || x.sleep) out.push(`- 起床 ${x.wake || '不明'}、就寝 ${x.sleep || 'まだ'}`);
   if (x.wx) out.push(`- 天気 ${x.wx.label}`);
   for (const s of sessionsOf(d)) out.push(`- ${s.start ? `${clock(s.start)}から` : ''}${KINDS[s.kind].name} ${hm(s.min)}${s.title ? `「${s.title}」` : ''}${s.memo ? ` ${s.memo}` : ''}`);
+  for (const e of eventsOn(d)) out.push(`- 予定 ${e.start || '終日'} ${e.title}`);
+  for (const t of doneOn(d)) out.push(`- 終わったこと ${t.title}`);
   return out.join('\n');
 }
 export default {

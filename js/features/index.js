@@ -8,9 +8,10 @@
 //   review(o, api)  ふりかえりの下に足す要素。o = { days, unit, today }
 //   log(d)      きろくの日記欄の下に足す要素
 //   done(before, after)  記録した直後のひと言。before/after は合計の分数
-// api = { go, start(kind, title, goal), openDay(d) }
+// api = { go, start(kind, title, goal), openDay(d), redraw() }
 import { S } from '../store.js';
 import season from './season.js';
+import plan from './plan.js';
 import again from './again.js';
 import goals from './goals.js';
 import rosewindow from './rosewindow.js';
@@ -22,7 +23,7 @@ import exporter from './export.js';
 import quiet from './quiet.js';
 import backup from './backup.js';
 
-export const ALL = [season, again, goals, highlights, rosewindow, bond, past, exporter, material, quiet, backup];
+export const ALL = [season, plan, again, goals, highlights, rosewindow, bond, past, exporter, material, quiet, backup];
 export const on = f => !S.off.includes(f.id);
 // 1つが失敗しても、ほかの機能と本体は止めない
 export function run(hook, ...args) {

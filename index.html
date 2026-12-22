@@ -73,6 +73,18 @@
   <details><summary>表で見る</summary><div id="rvTable"></div></details>
 </section>
 
+<section id="plan" class="view" hidden>
+  <h1>予定とやること</h1>
+  <p id="pMsg" class="msg" role="status"></p>
+  <h2>やること</h2>
+  <ul id="pTasks" class="plan"></ul>
+  <button id="pAddT" class="text" type="button">＋ やることを足す</button>
+  <details id="pDoneBox" hidden><summary>終わったこと</summary><ul id="pDone" class="plan"></ul></details>
+  <h2>予定</h2>
+  <div id="pAgenda"></div>
+  <button id="pAddE" class="text" type="button">＋ 予定を足す</button>
+  <div class="wx"><span id="pG"></span><button id="pSync" class="text" type="button"></button></div>
+</section>
 <section id="setup" class="view" hidden>
   <h1>設定</h1>
   <h2>キャラクターと背景</h2>
@@ -90,14 +102,33 @@
   <h2>Obsidian</h2>
   <label class="block">Vault名<input id="vault" type="text" autocomplete="off"></label>
   <label class="block">保存先（{Y}=年、{D}=日付）<input id="tpl" type="text" autocomplete="off"></label>
+  <div class="toggles"><label><span>上書きせず、追記で送る<small>ノートに自分で書いた文を消さず、最後に新しい分だけを書き足す。ノート上部の合計時間などは、最初に送った時のまま</small></span><input id="mode" type="checkbox"></label></div>
   <p class="msg">Obsidianに Advanced URI プラグインが必要です。</p>
+  <h2 id="gSet">Googleカレンダー</h2>
+  <p class="msg">あなたのGoogleに小さな受け渡し役を置いて、予定を見たり足したりします。最初の1回だけ準備が要ります。パソコンのほうが楽です。</p>
+  <details><summary>準備のしかた</summary>
+    <ol class="steps">
+      <li>下の「スクリプトをコピー」を押す。パソコンで進めるなら、自分宛てのメモなどで送る。</li>
+      <li><a href="https://script.google.com/home" target="_blank" rel="noopener">script.google.com</a> を開き、「新しいプロジェクト」を押す。</li>
+      <li>最初から入っている文を全部消し、コピーしたものを貼って保存する。</li>
+      <li>右上の「デプロイ」→「新しいデプロイ」。歯車から「ウェブアプリ」を選ぶ。</li>
+      <li>「次のユーザーとして実行」は自分、「アクセスできるユーザー」は「全員」にして「デプロイ」。</li>
+      <li>アクセスを承認する。「確認されていません」と出たら、「詳細」から進む（自分で作ったものなので出ます）。</li>
+      <li>「ウェブアプリ」のURLをコピーして、下に貼り、「つなぐ」を押す。</li>
+    </ol>
+    <p class="msg">「全員」にしても、合言葉を知らなければ予定は読めません。URLとスクリプトは人に見せないでください。</p>
+  </details>
+  <button id="gCopy" class="ghost wide" type="button">スクリプトをコピー</button>
+  <label class="block">ウェブアプリのURL<input id="gUrl" type="url" autocomplete="off" placeholder="https://script.google.com/…/exec"></label>
+  <div class="two"><button id="gOn" class="ghost" type="button">つなぐ</button><button id="gOff" class="text" type="button">連携をやめる</button></div>
+  <p id="gMsg" class="msg" role="status"></p>
   <h2>バックアップ</h2>
   <p class="msg">記録はこのiPhoneの中だけにあります。</p>
   <div class="two"><button id="bkOut" class="ghost" type="button">書き出す</button><label class="ghost file">読み込む<input id="bkIn" type="file" accept=".json,application/json"></label></div>
   <p class="msg" id="bkMsg" role="status"></p>
 </section>
 
-<nav id="nav"><button data-go="home" type="button">ホーム</button><button data-go="log" type="button">きろく</button><button data-go="review" type="button">ふりかえり</button><button data-go="setup" type="button">設定</button></nav>
+<nav id="nav"><button data-go="home" type="button">ホーム</button><button data-go="plan" type="button">予定</button><button data-go="log" type="button">きろく</button><button data-go="review" type="button">ふりかえり</button><button data-go="setup" type="button">設定</button></nav>
 
 <dialog id="begin" aria-labelledby="bHead">
   <h2 id="bHead"></h2>
@@ -110,6 +141,18 @@
 </dialog>
 
 <button id="cheer" type="button" hidden><img id="cheerImg" alt=""><span id="cheerText"></span></button>
+
+<dialog id="item" aria-labelledby="iHead">
+  <h2 id="iHead"></h2>
+  <input id="iTitle" type="text" maxlength="80" autocomplete="off" aria-label="名前" placeholder="名前">
+  <label class="block"><span id="iDayName"></span><input id="iDay" type="date"></label>
+  <div id="iTask" class="pair"><label>くり返し<select id="iRepeat"></select></label><label>タイマー<select id="iKind"></select></label></div>
+  <div id="iEvent"><div class="pair"><label>始まり<input id="iStart" type="time"></label><label>終わり<input id="iEnd" type="time"></label></div><p class="msg">時刻が空なら終日になります。</p></div>
+  <p id="iMsg" class="msg" role="alert"></p>
+  <button id="iSave" class="primary" type="button">保存する</button>
+  <button id="iG" class="ghost wide" type="button">Googleカレンダーに入れる</button>
+  <div class="two"><button id="iBack" class="text" type="button">戻る</button><button id="iDel" class="text" type="button">消す</button></div>
+</dialog>
 
 <dialog id="fin"><form method="dialog">
   <h2 id="fHead"></h2>

@@ -23,6 +23,6 @@ export default {
   review({ days, unit }) {
     if (!stats(days).total) return;
     const box = el('section'), a = el('a', 'ghost', 'このふりかえりをObsidianに送る'); a.href = uri(path(days, unit), note(days, unit));
-    box.append(a, el('p', 'msg', `${path(days, unit)} に書き込みます`)); return box;
+    box.append(a, el('p', 'msg', `${path(days, unit)} に書き込みます（送るたびに置き換わります）`)); return box;
   },
 };

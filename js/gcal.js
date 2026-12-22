@@ -1,0 +1,82 @@
+// Googleカレンダーとの受け渡し。利用者のGoogleに置いた Apps Script（下の SCRIPT）とだけ話す。
+// 合言葉と予定の控えは記録とは別の場所に置き、バックアップには入れない。
+import { PLAN } from './config.js';
+import { today, shift } from './store.js';
+const K = 'kiroku-gcal';
+const read = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } };
+export const G = { url: '', key: '', at: 0, events: [], ...read() };
+const save = () => { try { localStorage.setItem(K, JSON.stringify(G)); } catch {} };
+if (!Array.isArray(G.events)) G.events = [];
+export const connected = () => !!G.url && G.at > 0;
+export const goodUrl = u => /^https:\/\/script\.google\.com\/[\w./-]+\/exec$/.test(u);
+
+const SCRIPT = `// 「今日の記録」とGoogleカレンダーの受け渡し役
+const KEY = '__KEY__'; // 合言葉。人に見せないこと
+function doPost(e) {
+  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  const q = JSON.parse(e.postData.contents);
+  if (q.key !== KEY) return out({ error: 'key' });
+  const main = CalendarApp.getDefaultCalendar(), tz = main.getTimeZone(), my = Session.getScriptTimeZone();
+  const at = (d, t) => Utilities.parseDate(d + ' ' + t, tz, 'yyyy-MM-dd HH:mm');
+  const day = d => { const v = d.split('-').map(Number); return new Date(v[0], v[1] - 1, v[2]); };
+  if (q.do === 'add') {
+    // 同じ予定が二度届いても、1つしか作らない
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    const had = main.getEvents(at(q.from, '00:00'), at(q.to, '23:59')).some(v => v.getTag('kiroku') === q.id);
+    if (!had) (q.start ? main.createEvent(q.title, at(q.from, q.start), at(q.to, q.end)) : main.createAllDayEvent(q.title, day(q.from))).setTag('kiroku', q.id);
+    lock.releaseLock();
+    return out({ ok: true });
+  }
+  const list = [];
+  for (const c of CalendarApp.getAllCalendars()) {
+    if (!c.isSelected() || c.isHidden()) continue;
+    for (const v of c.getEvents(at(q.from, '00:00'), at(q.to, '00:00'))) {
+      if (v.getMyStatus() === CalendarApp.GuestStatus.NO) continue;
+      const all = v.isAllDayEvent(), z = all ? my : tz, f = (d, p) => Utilities.formatDate(d, z, p);
+      const a = all ? v.getAllDayStartDate() : v.getStartTime(), b = all ? v.getAllDayEndDate() : v.getEndTime();
+      list.push({ title: v.getTitle(), day: f(a, 'yyyy-MM-dd'), last: f(new Date(Math.max(+a, +b - 1)), 'yyyy-MM-dd'), start: all ? '' : f(a, 'HH:mm'), end: all ? '' : f(b, 'HH:mm'), color: c.getColor() });
+    }
+  }
+  return out({ ok: true, events: list.slice(0, 500) });
+}
+`;
+export function script() {
+  if (!G.key) { G.key = [...crypto.getRandomValues(new Uint8Array(18))].map(n => n.toString(16).padStart(2, '0')).join(''); save(); }
+  return SCRIPT.replace('__KEY__', G.key);
+}
+async function call(body, url = G.url) {
+  let r, t;
+  try { r = await fetch(url, { method: 'POST', body: JSON.stringify({ ...body, key: G.key }), signal: AbortSignal.timeout(PLAN.timeout * 1000) }); t = await r.text(); }
+  catch { throw Error('Googleにつながりませんでした。電波と、「アクセスできるユーザー」が「全員」になっているかを確かめてください。'); }
+  let o; try { o = JSON.parse(t); } catch { throw Error('Googleから予定を受け取れませんでした。スクリプトの公開（デプロイ）の設定を確かめてください。'); }
+  if (o.error === 'key') throw Error('合言葉が違います。スクリプトをコピーし直して貼り、もう一度デプロイしてください。');
+  if (!o.ok) throw Error('Google側でうまくいきませんでした。'); return o;
+}
+const str = (v, n) => String(v ?? '').slice(0, n), isDay = v => /^\d{4}-\d\d-\d\d$/.test(v), isTime = v => /^\d\d:\d\d$/.test(v);
+let busy = null, tried = 0;
+export function sync(url = G.url) {
+  tried = Date.now();
+  return busy ??= (async () => {
+    const o = await call({ do: 'list', from: shift(today(), -PLAN.back), to: shift(today(), PLAN.ahead + 1) }, url);
+    G.url = url; G.at = Date.now();
+    G.events = (o.events || []).filter(e => e && isDay(e.day)).map(e => ({ title: str(e.title, 120) || '（無題）', day: e.day, last: isDay(e.last) && e.last >= e.day ? e.last : e.day, start: isTime(e.start) ? e.start : '', end: isTime(e.end) ? e.end : '', color: /^#[0-9a-f]{6}$/i.test(e.color) ? e.color : '' }));
+    save(); return true;
+  })().finally(() => { busy = null; });
+}
+// 前に取ってから時間がたっていれば取り直す。失敗しても、前の控えを見せ続ける
+export const auto = async () => connected() && !busy && Date.now() - Math.max(G.at, tried) > PLAN.fresh * 60e3 ? sync().catch(() => false) : false;
+export const add = e => call({ do: 'add', id: e.id, title: e.title, ...span(e) });
+export function disconnect() { Object.assign(G, { url: '', key: '', at: 0, events: [] }); try { localStorage.removeItem(K); } catch {} }
+
+// 終わりの時刻が無ければ1時間、始まりより前なら次の日とみなす
+export function span(e) {
+  if (!e.start) return { from: e.day, to: e.day, start: '', end: '' };
+  const [h, m] = e.start.split(':').map(Number), end = e.end || `${String((h + 1) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  return { from: e.day, to: end <= e.start ? shift(e.day, 1) : e.day, start: e.start, end };
+}
+// つないでいない時：Googleカレンダーの「予定を追加」画面を開くリンク
+export function link(e) {
+  const s = span(e), d = v => v.replace(/-/g, ''), t = v => `T${v.replace(':', '')}00`;
+  const dates = s.start ? `${d(s.from)}${t(s.start)}/${d(s.to)}${t(s.end)}` : `${d(e.day)}/${d(shift(e.day, 1))}`;
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates, ctz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+}

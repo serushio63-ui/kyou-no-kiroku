@@ -34,5 +34,7 @@ export const DAYS = {
 
 export const WINDOW = { dayFull: 120, petalMin: 120 };   // バラ窓：1日の花びらが満ちる分数／内側の花びら1枚ぶんの分数
 export const BACKUP = { days: 30, sessions: 10 };        // これだけ日が空き、記録がたまったら書き出しを促す
+// 予定：何日先まで見せるか／何日前まで控えるか／Googleから取り直す間隔（分）／待つ秒数／終わったことの表示数
+export const PLAN = { ahead: 30, back: 7, fresh: 10, timeout: 25, doneShown: 20 };
 export const REVIEW_PATH = 'diary/review/{Y}/{P}.md';     // ふりかえりの保存先。{Y}=年、{P}=期間
 export const RECENT_TITLES = 6;                           // はじめる窓に出す、最近の題名の数

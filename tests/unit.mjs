@@ -14,4 +14,23 @@ for(const k in l.LINES){if(l.LINES[k].length<2)continue;let p;for(let i=0;i<200;
 console.log('せりふ',n);
 const {kanji}=await imp('ui.js');
 for(const [n,k] of [[1,'一'],[10,'十'],[11,'十一'],[20,'二十'],[105,'百五'],[365,'三百六十五'],[1000,'千']])assert.equal(kanji(n),k);
+/* 追記：新しい行だけを拾う */
+const {added}=await imp('obsidian.js');
+const o1='---\ndate: x\nmood: 3\n---\n\n- 起床：07:00\n- 勉強：30分\n\n## タイムログ\n- 勉強 30分\n',o2='---\ndate: x\nmood: 4\n---\n\n- 起床：07:00\n- 勉強：1時間00分\n\n## タイムログ\n- 勉強 30分\n- 勉強 30分\n\n## 日記\n一段目。\n\n二段目。\n';
+assert.equal(added(o1,o1),'');assert.equal(added(o1,o2),'- 気分：4\n- 勉強：1時間00分\n\n### タイムログ\n- 勉強 30分\n\n## 日記\n一段目。\n\n二段目。');
+/* くり返し・時刻 */
+const {nextDue}=await imp('plan.js'),g=await imp('gcal.js');
+assert.equal(nextDue({due:'2026-12-20',repeat:'day'},'2026-12-22'),'2026-12-23');assert.equal(nextDue({due:'2026-12-24',repeat:'week'},'2026-12-22'),'2026-12-31');assert.equal(nextDue({due:'2026-12-25',repeat:'weekday'},'2026-12-25'),'2026-12-28');
+assert.equal(nextDue({due:'2027-01-31',repeat:'month',dom:31},'2027-01-31'),'2027-02-28');assert.equal(nextDue({due:'2027-02-28',repeat:'month',dom:31},'2027-02-28'),'2027-03-31');
+assert.deepEqual(g.span({day:'2026-12-31',start:'23:30',end:''}),{from:'2026-12-31',to:'2027-01-01',start:'23:30',end:'00:30'});assert(g.link({title:'a&b',day:'2026-12-31',start:''}).includes('text=a%26b&dates=20261231%2F20270101'));
+assert(!g.goodUrl('https://evil.example/exec')&&!g.goodUrl('https://script.google.com.evil.jp/a/exec')&&g.goodUrl('https://script.google.com/macros/s/AK_f-1/exec'));
+/* Google側のスクリプトを、にせのカレンダーで動かす（日本時間） */
+process.env.TZ='Asia/Tokyo';const src=g.script(),key=src.match(/KEY = '(\w{36})'/)[1],made=[];
+const p2=n=>String(n).padStart(2,'0'),fmt=(d,z,p)=>p==='HH:mm'?`${p2(d.getHours())}:${p2(d.getMinutes())}`:`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+const ev=(t,a,b,all,st)=>{const T={};return{getTitle:()=>t,getStartTime:()=>a,getEndTime:()=>b,isAllDayEvent:()=>all,getAllDayStartDate:()=>a,getAllDayEndDate:()=>b,getMyStatus:()=>st,getTag:k=>T[k],setTag(k,v){T[k]=v;return this}}};
+const cal={getTimeZone:()=>'Asia/Tokyo',isSelected:()=>true,isHidden:()=>false,getColor:()=>'#123456',getEvents:(a,b)=>made.filter(e=>e.getStartTime()<b&&e.getEndTime()>a),createEvent:(t,a,b)=>{const e=ev(t,a,b,false);made.push(e);return e},createAllDayEvent:(t,a)=>{const e=ev(t,a,new Date(+a+864e5),true);made.push(e);return e}};
+const post=new Function('CalendarApp','Utilities','ContentService','Session','LockService',src+';return doPost')({getDefaultCalendar:()=>cal,getAllCalendars:()=>[cal,{isSelected:()=>false}],GuestStatus:{NO:'no'}},{parseDate:s=>new Date(s.replace(' ','T')),formatDate:fmt},{MimeType:{},createTextOutput:t=>({setMimeType:()=>JSON.parse(t)})},{getScriptTimeZone:()=>'Asia/Tokyo'},{getScriptLock:()=>({waitLock(){},releaseLock(){}})});
+const send=b=>post({postData:{contents:JSON.stringify(b)}});
+assert.deepEqual(send({key:'x',do:'list'}),{error:'key'});for(let i=0;i<2;i++)send({key,do:'add',id:'1',title:'歯医者',from:'2026-12-23',to:'2026-12-23',start:'15:00',end:'16:00'});send({key,do:'add',id:'2',title:'旅行',from:'2026-12-24',to:'2026-12-24',start:'',end:''});made.push(ev('断った',new Date('2026-12-23T10:00'),new Date('2026-12-23T11:00'),false,'no'));
+assert.deepEqual(send({key,do:'list',from:'2026-12-22',to:'2026-12-30'}).events,[{title:'歯医者',day:'2026-12-23',last:'2026-12-23',start:'15:00',end:'16:00',color:'#123456'},{title:'旅行',day:'2026-12-24',last:'2026-12-24',start:'',end:'',color:'#123456'}]);
 console.log('ok');

@@ -34,15 +34,35 @@ export function markdown(d) {
   for (const k in KINDS) body.push(`- ${KINDS[k].name}：${list.some(s => s.kind === k) ? hm(total(d, k)) : '—'}`);
   if (list.length) body.push('', '## タイムログ', ...list.map(s =>
     `- ${s.start ? `${clock(s.start)}〜 ` : ''}${KINDS[s.kind].name} ${hm(s.min)}${flat(s.title) ? `：${flat(s.title)}` : ''}${flat(s.memo) ? `（${flat(s.memo)}）` : ''}`));
+  const done = S.tasks.filter(t => t.done === d); if (done.length) body.push('', '## 終わったこと', ...done.map(t => `- [x] ${flat(t.title)}`));
   if (dy.body) body.push('', dy.body);
   return fm.concat(body).join('\n') + '\n';
 }
 
-export const uri = (path, text) => 'obsidian://advanced-uri?vault=' + encodeURIComponent(S.vault.trim() || 'secretary')
-  + '&filepath=' + encodeURIComponent(path) + '&mode=overwrite&data=' + encodeURIComponent(text);
+// 追記用：前に送った中身に無い行だけを取り出す。見出しは、下に新しい行がある時だけ付ける
+export function added(old, now) {
+  const read = t => { const m = t.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/), h = m ? m[1] : '', mood = h.match(/^mood: (.+)$/m), tags = [...h.matchAll(/^  - "(.*)"$/gm)].map(x => x[1]); return [...(mood ? [`- 気分：${mood[1]}`] : []), ...(tags.length ? [`- タグ：${tags.join('、')}`] : []), ...(m ? m[2] : t).split('\n')]; };
+  const had = new Map(); for (const l of read(old)) had.set(l, (had.get(l) || 0) + 1);
+  const out = []; let head = '', gap = false;
+  for (const l of read(now)) {
+    if (!l.trim()) { gap = true; continue; }
+    const n = had.get(l) || 0; if (n) had.set(l, n - 1);
+    if (/^#{1,6}\s/.test(l)) { head = n ? `#${l}`.replace(/^#{7}/, '######') : l; if (!n) { out.push('', l); head = ''; } gap = false; continue; }
+    if (n) { gap = false; continue; }
+    if (head) { out.push('', head); head = ''; } else if (gap && out.length) out.push('');
+    gap = false; out.push(l);
+  }
+  return out.join('\n').trim();
+}
+export const uri = (path, text, mode = 'overwrite') => 'obsidian://advanced-uri?vault=' + encodeURIComponent(S.vault.trim() || 'secretary')
+  + '&filepath=' + encodeURIComponent(path) + `&mode=${mode}&data=` + encodeURIComponent(text);
 export function target(d) {
   let path = (S.tpl.trim() || TPL).replace(/\{Y\}/g, d.slice(0, 4)).replace(/\{D\}/g, d).replace(/^\/+/, '');
   if (!/\.md$/i.test(path)) path += '.md';
   const text = markdown(d);
-  return { path, text, url: uri(path, text) };
+  // text=その日の全文、data=今回書き込む分、fresh=まだ送っていない内容があるか
+  const old = S.days[d]?.sent, append = S.mode === 'append';
+  if (!append) return { path, text, data: text, append, fresh: old !== text, url: uri(path, text) };
+  const more = old ? added(old, text) : '', data = more ? `\n## 追記 ${clock(Date.now())}\n${more}\n` : text;
+  return { path, text, data, append, fresh: !old || !!more, url: uri(path, data, 'append') };
 }
