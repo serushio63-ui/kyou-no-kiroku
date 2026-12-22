@@ -18,13 +18,13 @@ function rest() { ch.pose(); ch.face(pick(mood())[0]); }
 
 function go(v) {
   clearTimeout(settle);
-  view = v; document.body.dataset.view = v;
+  view = v; document.body.dataset.view = v; ch.look();
   for (const id of ['home', 'timer', 'log', 'setup']) $(id).hidden = id !== v;
   for (const b of $('nav').children) b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   scrollTo(0, 0);
   if (v === 'home') { ch.pose(); say(mood()); home(); }
   if (v === 'log') { cur = today(); logView(); autoWx(); }
-  if (v === 'setup') { $('vault').value = S().vault; $('tpl').value = S().tpl; }
+  if (v === 'setup') { $('vault').value = S().vault; $('tpl').value = S().tpl; $('look').value = S().look || 'art'; }
 }
 
 /* ---- ホーム ---- */
@@ -60,9 +60,9 @@ function home() {
   for (const [day, name] of [[y, '昨日の分を送る'], [d, '今日の分を送る']])
     if (unsent(day) && (day === y || h >= 21 || h < 4)) chip(name, () => { sent(day); setTimeout(home, 800); }, target(day).url);
 }
-$('chara').onclick = () => {
+$('chara').onclick = $('chibi').onclick = () => {
   clearTimeout(settle);
-  if (view === 'timer') { say(S().running?.pausedAt ? 'pause' : 'run', 'tLine'); return; }
+  if (view === 'timer') { say(S().running?.pausedAt ? 'pause' : 'run', 'tLine'); ch.pose('normal', 'nod'); return; }
   const [p, once] = say('tap'); ch.pose(p, once || 'nod');
   settle = setTimeout(() => view === 'home' && rest(), 4500);
 };
@@ -83,15 +83,15 @@ function openTimer() {
   $('tKind').textContent = r.title || KINDS[r.kind].name;
   $('tGoal').textContent = r.goal ? `めやす ${r.goal}分` : '';
   reached = !!r.goal && elapsed(r) >= r.goal * 60000;
-  ch.pose('peek'); say(r.pausedAt ? 'pause' : 'run', 'tLine'); paused(); tick(); awake(!r.pausedAt);
+  ch.pose(); say(r.pausedAt ? 'pause' : 'run', 'tLine'); paused(); tick(); awake(!r.pausedAt);
 }
-function paused() { const p = !!S().running?.pausedAt; document.body.classList.toggle('paused', p); $('pause').textContent = p ? 'つづける' : 'ひと休み'; }
+function paused() { const p = !!S().running?.pausedAt; document.body.classList.toggle('paused', p); $('pause').textContent = p ? 'つづける' : 'ひと休み'; ch.full(p ? 'sleep' : S().running.kind); }
 function tick() {
   const r = S().running; if (!r || view !== 'timer') return;
   const e = elapsed(r), s = Math.max(0, Math.floor(e / 1000)), two = n => String(n).padStart(2, '0');
   $('tTime').textContent = s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
   rose.light(e);
-  if (r.goal && !reached && e >= r.goal * 60000) { reached = true; say('goal', 'tLine'); ch.pose('peek', 'hop'); }
+  if (r.goal && !reached && e >= r.goal * 60000) { reached = true; say('goal', 'tLine'); ch.full('cheer'); ch.pose('normal', 'hop'); setTimeout(() => view === 'timer' && paused(), 6000); }
 }
 setInterval(tick, 500);
 $('pause').onclick = () => {
@@ -192,6 +192,7 @@ function calendar() {
 
 /* ---- 設定 ---- */
 for (const k of ['vault', 'tpl']) $(k).addEventListener('input', () => { S()[k] = $(k).value; st.save(); });
+$('look').onchange = () => { S().look = $('look').value; st.save(); ch.look(); };
 const readJson = async i => { const f = i.files[0]; i.value = ''; return f ? JSON.parse(await f.text()) : null; };
 $('pack').onchange = async e => {
   try {
@@ -200,7 +201,7 @@ $('pack').onchange = async e => {
     await ch.install(p); navigator.storage?.persist?.(); $('packMsg').textContent = '着せ替えました。';
   } catch { $('packMsg').textContent = '読み込めませんでした。着せ替えファイル（.json）を選んでください。'; }
 };
-$('packReset').onclick = async () => { if (confirm('はじめの子に戻しますか？')) { await ch.reset(); $('packMsg').textContent = '戻しました。'; } };
+$('packReset').onclick = async () => { if (confirm('着せ替えを外しますか？ もう一度使うには、ファイルを読み込み直します。')) { await ch.reset(); $('packMsg').textContent = '外しました。'; } };
 $('bkOut').onclick = async () => {
   const f = new File([JSON.stringify(S())], `kiroku-${today()}.json`, { type: 'application/json' });
   try {
@@ -230,6 +231,8 @@ document.addEventListener('visibilitychange', () => {
   seen = today();
 });
 for (let i = 0; i < 9; i++) { const m = document.createElement('i'); m.style.cssText = `left:${8 + i * 11}%;animation-duration:${11 + i * 5 % 9}s;animation-delay:-${i * 3.1}s`; $('motes').append(m); }
+const dock = new ResizeObserver(es => { for (const e of es) if (e.target.offsetHeight) document.documentElement.style.setProperty('--dock', `${e.target.offsetHeight}px`); });
+for (const d of document.querySelectorAll('.dock')) dock.observe(d);
 rose.build($('rose').querySelector('svg'));
 setKind(kind); kinds($('kinds'), () => kind, setKind); $('goal').value = S().last.goal || '0';
 st.save(); await ch.load();
