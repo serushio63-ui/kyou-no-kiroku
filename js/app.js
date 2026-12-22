@@ -3,6 +3,7 @@ import { KINDS, label, hm, today, shift, dayOf } from './store.js';
 import { target, parseDiary } from './obsidian.js';
 import { weather } from './weather.js';
 import { pick, mood } from './lines.js';
+import { phase, moonText, moonPath } from './moon.js';
 import * as ch from './character.js';
 import * as rose from './rose.js';
 
@@ -11,10 +12,23 @@ const S = () => st.S;
 let view = 'home', kind = KINDS[S().last.kind] ? S().last.kind : 'study', cur = today(), lock = null, reached = false, settle;
 
 function say(k, where = 'line') {
-  const [f, text, p, once] = pick(k);
+  const [f, text, p, once] = pick(...[k].flat());
   $(where).textContent = text; ch.face(f); return [p, once];
 }
-function rest() { ch.pose(); ch.face(pick(mood())[0]); }
+function rest() { ch.pose(); ch.face(mood() === 'late' ? 'sleepy' : 'calm'); }
+// ホームの挨拶：時間帯のせりふに、月・天気・続いた日数のせりふを混ぜる
+function greeting() {
+  const d = today(), w = S().days[d]?.wx, m = moonText(d), k = mood(), out = [k], dark = k === 'night' || k === 'late';
+  if (dark && m === '満月') out.push('full');
+  if (dark && m === '新月') out.push('newmoon');
+  if (w && /雨/.test(w.label)) out.push('rain');
+  if (w && /雪/.test(w.label)) out.push('snow');
+  if (w && w.max >= 30) out.push('hot');
+  if (w && w.max != null && w.max <= 8) out.push('cold');
+  if (streak(d) >= 3) out.push('streak');
+  return out;
+}
+const running = () => ['run', S().running.kind];
 
 function go(v) {
   clearTimeout(settle);
@@ -22,7 +36,7 @@ function go(v) {
   for (const id of ['home', 'timer', 'log', 'setup']) $(id).hidden = id !== v;
   for (const b of $('nav').children) b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   scrollTo(0, 0);
-  if (v === 'home') { ch.pose(); say(mood()); home(); if (Object.values(S().days).some(x => x.wx)) autoWx(today()); }
+  if (v === 'home') { ch.pose(); say(greeting()); home(); if (Object.values(S().days).some(x => x.wx)) autoWx(today()); }
   if (v === 'log') { cur = today(); logView(); autoWx(cur); }
   if (v === 'setup') { $('vault').value = S().vault; $('tpl').value = S().tpl; }
 }
@@ -53,6 +67,7 @@ function tiles(d) {
   }));
 }
 $('begin').onclick = e => { if (e.target === $('begin')) $('begin').close(); };
+function streak(d) { let n = 0; for (let v = st.total(d) ? d : shift(d, -1); st.total(v); v = shift(v, -1)) n++; return n; }
 function summary(d) {
   const x = S().days[d] || {}, days = [...Array(7)].map((_, i) => shift(d, i - 6)), ns = days.map(v => st.total(v)), top = Math.max(60, ...ns);
   $('hDate').textContent = label(d); $('hTotal').textContent = hm(ns[6]);
@@ -62,7 +77,8 @@ function summary(d) {
     const e = document.createElement('i'); e.style.setProperty('--v', ns[i] / top); e.dataset.d = '日月火水木金土'[new Date(`${v}T12:00`).getDay()]; return e;
   }));
   $('week').setAttribute('aria-label', `この7日間の合計 ${hm(ns.reduce((p, c) => p + c, 0))}`);
-  let run = 0; for (let v = ns[6] ? d : shift(d, -1); st.total(v); v = shift(v, -1)) run++;
+  const p = phase(Date.now()), run = streak(d);
+  $('hMoon').querySelector('path').setAttribute('d', moonPath(p)); $('hMoon').querySelector('span').textContent = moonText(d);
   $('hStreak').textContent = run > 1 ? `${run}日つづいてる` : '';
 }
 const unsent = d => st.hasData(d) && S().days[d]?.sent !== target(d).text;
@@ -86,7 +102,7 @@ function home() {
 $('cheer').onclick = ch.uncheer;
 $('chara').onclick = $('scene').onclick = () => {
   clearTimeout(settle);
-  if (view === 'timer') { const p = S().running?.pausedAt; say(p ? 'pause' : 'run', 'tLine'); if (!p) { ch.face('joy'); settle = setTimeout(() => view === 'timer' && !S().running?.pausedAt && ch.face('calm'), 2500); } return; }
+  if (view === 'timer') { const p = S().running?.pausedAt; say(p ? 'pause' : running(), 'tLine'); if (!p) { ch.face('joy'); settle = setTimeout(() => view === 'timer' && !S().running?.pausedAt && ch.face('calm'), 2500); } return; }
   const [p, once] = say('tap'); ch.pose(p, once || 'nod');
   settle = setTimeout(() => view === 'home' && rest(), 4500);
 };
@@ -107,7 +123,7 @@ function openTimer() {
   $('tKind').textContent = r.title || KINDS[r.kind].name;
   $('tGoal').textContent = r.goal ? `めやす ${r.goal}分` : '';
   reached = !!r.goal && elapsed(r) >= r.goal * 60000;
-  ch.pose(); say(r.pausedAt ? 'pause' : 'run', 'tLine'); paused(); tick(); awake(!r.pausedAt);
+  ch.pose(); say(r.pausedAt ? 'pause' : running(), 'tLine'); paused(); tick(); awake(!r.pausedAt);
 }
 function paused() { const p = !!S().running?.pausedAt; document.body.classList.toggle('paused', p); $('pause').textContent = p ? 'つづける' : 'ひと休み'; }
 function tick() {
@@ -121,7 +137,7 @@ setInterval(tick, 500);
 $('pause').onclick = () => {
   const r = S().running;
   if (r.pausedAt) { r.paused += Date.now() - r.pausedAt; r.pausedAt = 0; } else r.pausedAt = Date.now();
-  st.save(); paused(); say(r.pausedAt ? 'pause' : 'run', 'tLine'); awake(!r.pausedAt);
+  st.save(); paused(); say(r.pausedAt ? 'pause' : running(), 'tLine'); awake(!r.pausedAt);
 };
 
 /* ---- 記録の確認（タイマー終了・手入力） ---- */
