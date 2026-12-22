@@ -24,16 +24,14 @@
 <button id="chara" type="button" aria-label="キャラクターに話しかける"><span id="body"></span></button>
 
 <section id="home" class="view">
-  <header class="top"><p id="hDate"></p><p id="hTotal"></p></header>
+  <header class="top">
+    <div><h1 id="hDate"></h1><button id="hWx" type="button"></button><p id="hLife"></p></div>
+    <div class="sum"><p>今日<b id="hTotal"></b></p><div id="week" role="img"></div><p id="hStreak"></p></div>
+  </header>
   <div class="dock">
-    <p id="line" class="line" role="status"></p>
     <div id="quick" class="quick"></div>
-    <div id="kinds" class="kinds" role="radiogroup" aria-label="はじめること"></div>
-    <div class="fields">
-      <input id="title" type="text" maxlength="60" autocomplete="off" aria-label="内容">
-      <select id="goal" aria-label="めやすの時間"><option value="0">時間は自由</option><option value="15">15分</option><option value="25">25分</option><option value="50">50分</option><option value="90">90分</option></select>
-    </div>
-    <button id="start" class="primary" type="button">はじめる</button>
+    <p id="line" class="line" role="status"></p>
+    <div id="kinds" class="tiles"></div>
   </div>
 </section>
 
@@ -78,6 +76,15 @@
 </section>
 
 <nav id="nav"><button data-go="home" type="button">ホーム</button><button data-go="log" type="button">きろく</button><button data-go="setup" type="button">設定</button></nav>
+
+<dialog id="begin" aria-labelledby="bHead">
+  <h2 id="bHead"></h2>
+  <div class="fields">
+    <input id="title" type="text" maxlength="60" autocomplete="off" aria-label="内容">
+    <select id="goal" aria-label="めやすの時間"><option value="0">時間は自由</option><option value="15">15分</option><option value="25">25分</option><option value="50">50分</option><option value="90">90分</option></select>
+  </div>
+  <button id="start" class="primary" type="button">はじめる</button>
+</dialog>
 
 <button id="cheer" type="button" hidden><img id="cheerImg" alt=""><span id="cheerText"></span></button>
 

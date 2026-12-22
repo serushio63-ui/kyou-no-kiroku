@@ -22,8 +22,8 @@ function go(v) {
   for (const id of ['home', 'timer', 'log', 'setup']) $(id).hidden = id !== v;
   for (const b of $('nav').children) b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   scrollTo(0, 0);
-  if (v === 'home') { ch.pose(); say(mood()); home(); }
-  if (v === 'log') { cur = today(); logView(); autoWx(); }
+  if (v === 'home') { ch.pose(); say(mood()); home(); if (Object.values(S().days).some(x => x.wx)) autoWx(today()); }
+  if (v === 'log') { cur = today(); logView(); autoWx(cur); }
   if (v === 'setup') { $('vault').value = S().vault; $('tpl').value = S().tpl; }
 }
 
@@ -42,6 +42,29 @@ function setKind(k) {
   kind = k; $('title').placeholder = KINDS[k].hint; $('title').value = S().last[k] || '';
   document.documentElement.style.setProperty('--k', KINDS[k].color);
 }
+// 今日の時間を見せる札。押すと、はじめる準備の小さな窓が開く
+function tiles(d) {
+  $('kinds').replaceChildren(...Object.entries(KINDS).map(([k, o]) => {
+    const b = document.createElement('button'), t = document.createElement('b'), n = st.total(d, k);
+    b.type = 'button'; b.style.setProperty('--kc', o.color); b.setAttribute('aria-label', `${o.name}をはじめる。今日は${hm(n)}`);
+    t.textContent = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; b.append(o.name, t);
+    b.onclick = () => { setKind(k); $('bHead').textContent = o.name; $('begin').showModal(); $('start').focus(); };
+    return b;
+  }));
+}
+$('begin').onclick = e => { if (e.target === $('begin')) $('begin').close(); };
+function summary(d) {
+  const x = S().days[d] || {}, days = [...Array(7)].map((_, i) => shift(d, i - 6)), ns = days.map(v => st.total(v)), top = Math.max(60, ...ns);
+  $('hDate').textContent = label(d); $('hTotal').textContent = hm(ns[6]);
+  $('hWx').textContent = x.wx ? `${x.wx.label}　${x.wx.max ?? '—'}° / ${x.wx.min ?? '—'}°` : '天気を取得';
+  $('hLife').textContent = [x.wake && `起床 ${x.wake}`, x.sleep && `就寝 ${x.sleep}`].filter(Boolean).join('　');
+  $('week').replaceChildren(...days.map((v, i) => {
+    const e = document.createElement('i'); e.style.setProperty('--v', ns[i] / top); e.dataset.d = '日月火水木金土'[new Date(`${v}T12:00`).getDay()]; return e;
+  }));
+  $('week').setAttribute('aria-label', `この7日間の合計 ${hm(ns.reduce((p, c) => p + c, 0))}`);
+  let run = 0; for (let v = ns[6] ? d : shift(d, -1); st.total(v); v = shift(v, -1)) run++;
+  $('hStreak').textContent = run > 1 ? `${run}日つづいてる` : '';
+}
 const unsent = d => st.hasData(d) && S().days[d]?.sent !== target(d).text;
 function chip(text, f, href) {
   const e = document.createElement(href ? 'a' : 'button');
@@ -49,9 +72,8 @@ function chip(text, f, href) {
   e.textContent = text; e.onclick = f; $('quick').append(e);
 }
 function home() {
-  const d = today(), x = S().days[d] || {}, h = new Date().getHours(), n = st.total(d);
-  $('hDate').textContent = label(d);
-  $('hTotal').textContent = n ? `今日 ${hm(n)}` : '';
+  const d = today(), x = S().days[d] || {}, h = new Date().getHours();
+  summary(d); tiles(d);
   $('quick').replaceChildren();
   if (document.body.dataset.figure === 'none') chip('キャラクターを読み込む', () => go('setup'));
   const stamp = (key, line) => () => { st.day(d)[key] = st.clock(Date.now()); st.save(); home(); const [p] = say(line); ch.pose(p, 'nod'); };
@@ -75,7 +97,7 @@ async function awake(on) {
   try { if (on && !lock) { lock = await navigator.wakeLock?.request('screen') || null; lock?.addEventListener('release', () => { lock = null; }); } else if (!on) { await lock?.release(); lock = null; } } catch { lock = null; }
 }
 $('start').onclick = () => {
-  const title = $('title').value.trim();
+  const title = $('title').value.trim(); $('begin').close();
   Object.assign(S().last, { kind, [kind]: title, goal: $('goal').value });
   S().running = { kind, title, start: Date.now(), paused: 0, pausedAt: 0, goal: Number($('goal').value) || 0 };
   st.save(); reached = false; openTimer(); say('start', 'tLine');
@@ -171,12 +193,14 @@ $('paste').onclick = async () => {
     $('note').value = t; $('note').dispatchEvent(new Event('input')); $('msg').textContent = '貼り付けました。';
   } catch { $('msg').textContent = '貼り付けできませんでした。欄を長押しして「ペースト」を選んでください。'; }
 };
-async function getWx() {
-  const d = cur; $('wx').textContent = '天気を取得中…';
-  try { st.day(d).wx = await weather(d); st.save(); if (d === cur) refresh(); } catch (e) { if (d === cur) $('wx').textContent = e.message; }
+async function getWx(d) {
+  const show = t => { if (view === 'home') $('hWx').textContent = t; else if (d === cur) $('wx').textContent = t; };
+  show('天気を取得中…');
+  try { const w = await weather(d); st.day(d).wx = w; st.save(); if (view === 'home') summary(today()); else if (view === 'log' && d === cur) refresh(); } catch (e) { show(e.message); }
 }
-$('wxBtn').onclick = getWx;
-function autoWx() { const w = S().days[cur]?.wx; if (!(w && Date.now() - w.at < 3 * 3600e3)) getWx(); }
+$('wxBtn').onclick = () => getWx(cur);
+$('hWx').onclick = () => getWx(today());
+function autoWx(d) { const w = S().days[d]?.wx; if (!(w && Date.now() - w.at < 3 * 3600e3)) getWx(d); }
 function calendar() {
   const [y, m] = cur.split('-').map(Number), n = new Date(y, m, 0).getDate(), t = today(), out = [];
   $('calT').textContent = `${y}年${m}月`;
@@ -235,7 +259,7 @@ for (let i = 0; i < 9; i++) { const m = document.createElement('i'); m.style.css
 const dock = new ResizeObserver(es => { for (const e of es) if (e.target.offsetHeight) document.documentElement.style.setProperty('--dock', `${e.target.offsetHeight}px`); });
 for (const d of document.querySelectorAll('.dock')) dock.observe(d);
 rose.build($('rose').querySelector('svg'));
-setKind(kind); kinds($('kinds'), () => kind, setKind); $('goal').value = S().last.goal || '0';
+setKind(kind); $('goal').value = S().last.goal || '0';
 st.save(); await ch.load();
 S().running ? openTimer() : go('home');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
