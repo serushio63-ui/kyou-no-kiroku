@@ -22,6 +22,7 @@ function go(v) {
   for (const id of ['home', 'timer', 'log', 'setup']) $(id).hidden = id !== v;
   for (const b of $('nav').children) b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   scrollTo(0, 0);
+  if (v !== 'timer') ch.wander(false);
   if (v === 'home') { ch.pose(); say(mood()); home(); }
   if (v === 'log') { cur = today(); logView(); autoWx(); }
   if (v === 'setup') { $('vault').value = S().vault; $('tpl').value = S().tpl; $('look').value = S().look || 'art'; }
@@ -53,6 +54,7 @@ function home() {
   $('hDate').textContent = label(d);
   $('hTotal').textContent = n ? `今日 ${hm(n)}` : '';
   $('quick').replaceChildren();
+  if (document.body.dataset.figure === 'none') chip('キャラクターを読み込む', () => go('setup'));
   const stamp = (key, line) => () => { st.day(d)[key] = st.clock(Date.now()); st.save(); home(); const [p] = say(line); ch.pose(p, 'nod'); };
   if (!x.wake && h >= 4 && h < 12) chip('いま起きた', stamp('wake', 'wake'));
   if (!x.sleep && (h >= 21 || h < 4)) chip('もう寝る', stamp('sleep', 'sleep'));
@@ -60,7 +62,7 @@ function home() {
   for (const [day, name] of [[y, '昨日の分を送る'], [d, '今日の分を送る']])
     if (unsent(day) && (day === y || h >= 21 || h < 4)) chip(name, () => { sent(day); setTimeout(home, 800); }, target(day).url);
 }
-$('chara').onclick = $('chibi').onclick = () => {
+$('chara').onclick = $('full').onclick = () => {
   clearTimeout(settle);
   if (view === 'timer') { say(S().running?.pausedAt ? 'pause' : 'run', 'tLine'); ch.pose('normal', 'nod'); return; }
   const [p, once] = say('tap'); ch.pose(p, once || 'nod');
@@ -85,13 +87,13 @@ function openTimer() {
   reached = !!r.goal && elapsed(r) >= r.goal * 60000;
   ch.pose(); say(r.pausedAt ? 'pause' : 'run', 'tLine'); paused(); tick(); awake(!r.pausedAt);
 }
-function paused() { const p = !!S().running?.pausedAt; document.body.classList.toggle('paused', p); $('pause').textContent = p ? 'つづける' : 'ひと休み'; ch.full(p ? 'sleep' : S().running.kind); }
+function paused() { const p = !!S().running?.pausedAt; document.body.classList.toggle('paused', p); $('pause').textContent = p ? 'つづける' : 'ひと休み'; if (S().running) ch.wander(!p); }
 function tick() {
   const r = S().running; if (!r || view !== 'timer') return;
   const e = elapsed(r), s = Math.max(0, Math.floor(e / 1000)), two = n => String(n).padStart(2, '0');
   $('tTime').textContent = s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
   rose.light(e);
-  if (r.goal && !reached && e >= r.goal * 60000) { reached = true; say('goal', 'tLine'); ch.full('cheer'); ch.pose('normal', 'hop'); setTimeout(() => view === 'timer' && paused(), 6000); }
+  if (r.goal && !reached && e >= r.goal * 60000) { reached = true; say('goal', 'tLine'); ch.wander(false); ch.pose('normal', 'hop'); setTimeout(() => view === 'timer' && !S().running?.pausedAt && ch.wander(true), 6000); }
 }
 setInterval(tick, 500);
 $('pause').onclick = () => {

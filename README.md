@@ -14,7 +14,6 @@ iPhoneのホーム画面に置いて使う記録アプリ。タイマーで勉�
 | `js/store.js` | 保存、日付、記録の種類（`KINDS`） |
 | `js/obsidian.js` | Obsidianに書き込む中身 |
 | `js/character.js` | 表情の組み合わせ（`FACES`）と着せ替え |
-| `js/chibi.js` | 全身のちびキャラとポーズ（`POSES`） |
 | `js/rose.js` | タイマーのバラ窓 |
 | `js/app.js` | 画面の動き |
 | `css/style.css` | 見た目、ポーズ（`#chara.〇〇`） |
