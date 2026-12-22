@@ -1,16 +1,15 @@
 // キャラクターの表示。素体に目・口・頬を重ねて表情を作り、ポーズは動きで付ける。
-// 全身の絵はタイマー中と、設定で選んだときのホームに出す。
-import { S } from './store.js';
+// 着せ替えファイルに scenes があれば、タイマー中と記録できた時に一枚絵を出す。
 const FACES = {
   normal: [], joy: ['eyes_smile', 'blush'], wink: ['eyes_wink'], calm: ['mouth_smile'], shy: ['eyes_half', 'mouth_smile', 'blush'],
   sleepy: ['eyes_half', 'mouth_o'], rest: ['eyes_closed', 'mouth_smile'], wow: ['mouth_o', 'blush'],
 };
-// 全身は正面だけでもよい。横・後ろの絵もそろっていれば、タイマー中に歩き回る
-const VIEWS = ['front', 'left', 'back', 'right'];
+// 一枚絵のほうは目の部品が2つだけなので、近いものに置き換える
+const SCENE = { joy: 'eyes_smile', wink: 'eyes_smile', shy: 'eyes_smile', sleepy: 'eyes_closed', rest: 'eyes_closed' }, EYES = ['eyes_closed', 'eyes_smile'];
 const NAMES = ['mouth_smile', 'mouth_o', 'blush', 'eyes_half', 'eyes_wink', 'eyes_smile', 'eyes_closed'];
 const $ = id => document.getElementById(id);
-const img = {}; const fimg = {}, vimg = {}; let nowFull = [], hasFull = false, walk, turning;
-let now = [], blinking, art = false;
+const img = {}, simg = {};
+let now = [], eye = '', blinking, cheering, art = false, timer = false, done = '';
 
 const db = () => new Promise((ok, ng) => { const r = indexedDB.open('kiroku-pack', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); });
 const tx = async (mode, f) => { const d = await db(); return new Promise((ok, ng) => { const t = d.transaction('p', mode), r = f(t.objectStore('p')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); ng(t.error); }; }); };
@@ -19,10 +18,10 @@ const isImg = s => typeof s === 'string' && /^data:image\/(webp|png|jpeg);base64
 export function checkPack(p) {
   const nums = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   return p?.format === 'kiroku-pack' && nums(p.size, 2) && nums(p.face, 4) && isImg(p.base) && isImg(p.bg) && NAMES.every(k => isImg(p.layers?.[k]))
-    && (!p.full || nums(p.full.size, 2) && nums(p.full.face, 4) && isImg(p.full.views?.front) && VIEWS.every(k => !p.full.views[k] || isImg(p.full.views[k])) && NAMES.every(k => isImg(p.full.layers?.[k])));
+    && (!p.scenes || (t => !t || isImg(t.src) && nums(t.size, 2) && nums(t.focus, 2) && nums(t.face, 4) && EYES.every(k => isImg(t.layers?.[k])))(p.scenes.timer) && (!p.scenes.done || isImg(p.scenes.done.src)));
 }
 function draw(p) {
-  art = !!p; hasFull = !!p?.full; drawFull(p?.full); look();
+  art = !!p; drawScene(p?.scenes?.timer); done = p?.scenes?.done?.src || ''; $('cheerImg').src = done || 'data:,'; look();
   $('packName').textContent = p ? `いまの子：${p.name || '名前なし'}` : '着せ替えファイルはまだ読み込んでいません。';
   if (!p) { $('body').replaceChildren(); for (const k of NAMES) delete img[k]; $('bg').style.backgroundImage = ''; return; }
   const [w, h] = p.size, [x, y, fw, fh] = p.face, pc = (a, b) => `${a / b * 100}%`, box = $('body');
@@ -34,37 +33,29 @@ function draw(p) {
   $('bg').style.backgroundImage = p.bg ? `url(${p.bg})` : '';
   show(now);
 }
-function drawFull(f) {
-  const box = $('sprite'); box.replaceChildren();
-  for (const o of [fimg, vimg]) for (const k in o) delete o[k];
-  if (!f) return;
-  const [w, h] = f.size, [x, y, fw, fh] = f.face, pc = (a, b) => `${a / b * 100}%`;
-  box.style.aspectRatio = `${w}/${h}`;
-  const add = (src, cls, style) => { const i = new Image(); i.alt = ''; i.src = src; i.className = cls; Object.assign(i.style, style); box.append(i); return i; };
-  for (const k of VIEWS) if (f.views[k]) vimg[k] = add(f.views[k], 'view-img', { left: 0, top: 0, width: '100%', height: '100%' });
-  for (const k of NAMES) fimg[k] = add(f.layers[k], 'part', { left: pc(x, w), top: pc(y, h), width: pc(fw, w), height: pc(fh, h) });
-  turn('front'); showFull(nowFull);
+function drawScene(t) {
+  const box = $('scene'); box.replaceChildren(); timer = !!t;
+  for (const k of EYES) delete simg[k];
+  if (!t) return;
+  const [w, h] = t.size, [x, y, fw, fh] = t.face, pc = (a, b) => `${a / b * 100}%`, f = document.createElement('span');
+  // focus = [人物の中心の横位置, 頭のてっぺんの縦位置]。時計がこの上に収まる大きさで敷く
+  for (const [k, v] of [['--ar', w / h], ['--fx', t.focus[0]], ['--fy', t.focus[1]]]) box.style.setProperty(k, v);
+  const add = (src, style) => { const i = new Image(); i.alt = ''; i.src = src; Object.assign(i.style, style); f.append(i); return i; };
+  add(t.src, { left: 0, top: 0, width: '100%', height: '100%' });
+  for (const k of EYES) simg[k] = add(t.layers[k], { left: pc(x, w), top: pc(y, h), width: pc(fw, w), height: pc(fh, h) });
+  box.append(f); showEye(eye);
 }
-function showFull(list) { for (const k of NAMES) fimg[k]?.classList.toggle('off', !list.includes(k)); }
-export function turn(v) { if (!vimg[v]) v = 'front'; for (const k of VIEWS) vimg[k]?.classList.toggle('off', k !== v); $('sprite').classList.toggle('faced', v === 'front'); }
-// タイマー中は、ふらふら歩いたり、立ち止まったりする
-export function wander(on) {
-  clearTimeout(walk); clearTimeout(turning);
-  const s = $('sprite'), at = n => s.style.setProperty('--wx', `${n}px`);
-  let x = 0; s.classList.remove('walking'); turn('front'); at(0);
-  if (!on || !vimg.left || !vimg.right || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  const stop = () => { s.classList.remove('walking'); turn(Math.random() < .25 ? 'back' : 'front'); walk = setTimeout(step, 9000 + Math.random() * 9000); };
-  const step = () => {
-    const room = Math.max(20, ($('full').clientWidth - s.clientWidth) / 2), to = x > 0 ? -room * Math.random() : room * (.3 + Math.random() * .7);
-    turn(to < x ? 'left' : 'right'); s.classList.add('walking'); s.style.setProperty('--wt', `${Math.max(1.2, Math.abs(to - x) / 26)}s`); at(to);
-    walk = setTimeout(stop, Math.max(1.2, Math.abs(to - x) / 26) * 1000); x = to;
-  };
-  walk = setTimeout(step, 7000);
+function showEye(e) { for (const k of EYES) simg[k]?.classList.toggle('off', k !== e); }
+// 記録できた時の一枚絵。少しすると自分で消える。触っても消える
+export function cheer(text) {
+  if (!done) return;
+  $('cheerText').textContent = text; $('cheer').hidden = false; clearTimeout(cheering); cheering = setTimeout(uncheer, 5500);
 }
+export function uncheer() { clearTimeout(cheering); $('cheer').hidden = true; }
 function show(list) { for (const k of NAMES) img[k]?.classList.toggle('off', !list.includes(k)); }
-export function look() { document.body.dataset.figure = !art ? 'none' : document.body.dataset.view !== 'timer' && (S.look !== 'full' || !hasFull) ? 'art' : hasFull ? 'full' : 'none'; }
+export function look() { const t = document.body.dataset.view === 'timer'; document.body.dataset.figure = !art ? 'none' : !t ? 'art' : timer ? 'scene' : 'none'; }
 export function face(name) {
-  clearTimeout(blinking); now = FACES[name] || []; show(now); nowFull = now; showFull(nowFull); blinkLater(); }
+  clearTimeout(blinking); now = FACES[name] || []; show(now); eye = SCENE[name] || ''; showEye(eye); blinkLater(); }
 const wait = ms => new Promise(r => { blinking = setTimeout(r, ms); });
 async function blinkLater() {
   await wait(2600 + Math.random() * 3800);
@@ -72,13 +63,12 @@ async function blinkLater() {
     const rest = now.filter(k => !k.startsWith('eyes_'));
     show([...rest, 'eyes_half']); await wait(55); show([...rest, 'eyes_closed']); await wait(95); show([...rest, 'eyes_half']); await wait(55); show(now);
   }
-  if (!nowFull.some(k => k.startsWith('eyes_'))) { showFull([...nowFull, 'eyes_closed']); await wait(120); showFull(nowFull); }
+  if (!eye) { showEye('eyes_closed'); await wait(120); showEye(eye); }
   blinkLater();
 }
 export function pose(name = 'normal', once) {
   $('chara').className = name;
-  if (document.body.dataset.view !== 'timer') { clearTimeout(turning); turn(name === 'turn' ? 'back' : 'front'); if (name === 'turn') turning = setTimeout(() => turn('front'), 2600); }
-  if (once) for (const c of [$('chara'), $('sprite')]) { c.classList.remove(once); void c.offsetWidth; c.classList.add(once); setTimeout(() => c.classList.remove(once), 950); }
+  if (once) { const c = $('chara'); c.classList.remove(once); void c.offsetWidth; c.classList.add(once); setTimeout(() => c.classList.remove(once), 950); }
 }
 export async function load() { let p; try { p = await tx('readonly', s => s.get('pack')); } catch {} draw(checkPack(p) ? p : null); }
 export async function install(p) { await tx('readwrite', s => s.put(p, 'pack')); draw(p); }

@@ -28,19 +28,23 @@ body:is([data-view=log],[data-view=setup]) #bg{filter:brightness(.42) blur(6px)}
 #chara.hop #body{animation:hop .9s cubic-bezier(.3,0,.4,1)}
 @keyframes nod{40%{transform:translateY(3%) rotate(-1.5deg)}}
 @keyframes hop{0%,100%{transform:none}15%{transform:scale(1.02,.97)}40%{transform:translateY(-5%)}60%{transform:scale(1.02,.98)}78%{transform:translateY(-2%)}}
-body:is([data-view=log],[data-view=setup]) :is(#chara,#full),body:is([data-figure=full],[data-figure=none]) #chara,body:is([data-figure=art],[data-figure=none]) #full{opacity:0;pointer-events:none;visibility:hidden}
+body:not([data-figure=art]) #chara,body:is([data-view=log],[data-view=setup]) #chara,body:not([data-figure=scene]) #scene{opacity:0;pointer-events:none;visibility:hidden}
 
-/* 全身：パネルの上に立つ */
-#full{position:fixed;padding:0;left:50%;translate:-50% 0;bottom:calc(var(--dock,380px) - 4px);width:var(--w);height:clamp(200px,100dvh - var(--dock,380px) - var(--sat) - 56px,520px);display:flex;justify-content:center;transition:opacity .4s}
-body[data-view=timer] #full{height:clamp(190px,100dvh - var(--dock,160px) - var(--sat) - var(--rose) - 22px,520px)}
-#sprite{position:relative;height:100%;flex:none;translate:var(--wx,0) 0;transition:translate var(--wt,.5s) linear;transform-origin:50% 100%;animation:breath 4.6s ease-in-out infinite;filter:drop-shadow(0 0 16px rgb(120 195 255/.45))}
-#sprite::before{content:"";position:absolute;left:20%;right:20%;bottom:-3px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgb(4 7 26/.7),transparent)}
-#sprite img{position:absolute;pointer-events:none;user-select:none;-webkit-user-select:none}
-#sprite img.off,#sprite:not(.faced) .part{opacity:0}
-#sprite.walking{animation:walk .72s ease-in-out infinite}
-@keyframes walk{0%,100%{transform:rotate(-.7deg)}25%,75%{transform:translateY(-1.2%)}50%{transform:rotate(.7deg)}}
-#sprite.nod{animation:nodf .7s ease-in-out}#sprite.hop{animation:hop .9s cubic-bezier(.3,0,.4,1)}
-@keyframes nodf{40%{transform:scale(1.01,.975)}}
+/* タイマー中の一枚絵：時計の下に顔が来る大きさで敷く */
+#scene{position:fixed;inset:0 auto auto 50%;translate:-50% 0;width:var(--w);height:100%;padding:0;overflow:hidden;transition:opacity .8s,visibility .8s;outline-offset:-20px}
+#scene>span{--h:max(100dvh,(var(--sat) + var(--rose) + 22px)/var(--fy,.35));position:absolute;top:0;height:var(--h);aspect-ratio:var(--ar);left:calc(50% - var(--h)*var(--ar)*var(--fx));transform-origin:50% 60%;animation:drift 14s ease-in-out infinite;transition:filter .8s}
+#scene::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(11 16 48/.3),transparent 30%,transparent 60%,rgb(11 16 48/.6) 90%)}
+#scene img{position:absolute;pointer-events:none;user-select:none;-webkit-user-select:none}
+#scene img.off{opacity:0}
+body.paused #scene>span{filter:brightness(.72)}
+@keyframes drift{50%{transform:scale(1.018)}}
+/* 記録できた時の一枚絵 */
+#cheer{position:fixed;z-index:5;inset:0 auto auto 50%;translate:-50% 0;width:var(--w);height:100%;padding:0;overflow:hidden;background:var(--night);animation:cheer .5s ease-out}
+#cheer img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:48% 0;animation:pop .8s cubic-bezier(.2,1.2,.4,1)}
+#cheer::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgb(11 16 48/.94) 80%)}
+#cheer span{position:absolute;z-index:1;left:24px;right:24px;bottom:calc(var(--sab) + 44px);font:700 21px/1.6 var(--serif);text-align:center;text-wrap:balance;text-shadow:0 1px 10px var(--night)}
+@keyframes cheer{from{opacity:0}}
+@keyframes pop{from{transform:scale(1.12)}}
 
 .view{position:relative;width:var(--w);margin:0 auto}
 #home,#timer{min-height:100dvh;pointer-events:none}
