@@ -21,11 +21,13 @@
 (d => {
   let l; try { l = localStorage.getItem('kiroku-look'); } catch {}
   l = l || new URLSearchParams(location.search).get('look');
-  if (l !== 'kasumi') { d.documentElement.dataset.look = 'koishi'; return; }
+  if (l !== 'kasumi' && l !== 'own') { d.documentElement.dataset.look = 'koishi'; return; }
   d.documentElement.dataset.look = l;
   const css = h => { const e = d.createElement('link'); e.rel = 'stylesheet'; e.href = h; d.head.append(e); };
+  const head = (m, i, c) => { d.querySelector('[rel=manifest]').href = m; d.querySelector('[rel=apple-touch-icon]').href = i; d.querySelector('[name=theme-color]').content = c; };
+  if (l === 'own') { css('css/own.css'); css('https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Kiwi+Maru:wght@400;500&display=swap'); head('manifest-own.webmanifest', 'icons/own-180.png', '#fdf3e3'); return; }
   css('css/kasumi.css'); css('https://fonts.googleapis.com/css2?family=Anton&family=Alfa+Slab+One&family=Dela+Gothic+One&family=Rubik+Mono+One&display=swap');
-  d.querySelector('[rel=manifest]').href = 'manifest-kasumi.webmanifest'; d.querySelector('[rel=apple-touch-icon]').href = 'icons/kasumi-180.png'; d.querySelector('[name=theme-color]').content = '#0b0b0b';
+  head('manifest-kasumi.webmanifest', 'icons/kasumi-180.png', '#0b0b0b');
 })(document);
 </script>
 </head>
@@ -101,7 +103,7 @@
   <h1>設定</h1>
   <h2>見た目</h2>
   <div id="looks" class="kinds" role="radiogroup" aria-label="見た目"></div>
-  <p class="msg">記録はどちらでも同じものを使います。</p>
+  <p class="msg">記録はどれでも同じものを使います。</p>
   <h2>キャラクターと背景</h2>
   <p id="packName"></p>
   <label class="ghost file">着せ替えファイルを読み込む<input id="pack" type="file" accept=".json,application/json"></label>

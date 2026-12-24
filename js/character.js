@@ -81,7 +81,7 @@ export function pose(name = 'normal', once) {
 export async function load() { let p; try { p = await tx('readonly', s => s.get(KEY)); } catch {} draw(checkPack(p) ? p : null); }
 // 別の見た目のファイルなら、しまってからその見た目に切り替える
 export async function install(p) {
-  const to = LOOKS.find(l => l.id === (p.look || 'koishi')); await tx('readwrite', s => s.put(p, to.pack || 'pack'));
-  if (to === LOOK) draw(p); else wear(to.id);
+  const to = LOOKS.find(l => l.id === (p.look || 'koishi')); await tx('readwrite', s => s.put(p, to.pack || 'pack')); to.keep?.(p);
+  if (to === LOOK && !to.keep) draw(p); else wear(to.id);   // 文字まで入れ替わる見た目は、開き直して反映する
 }
-export async function reset() { await tx('readwrite', s => s.delete(KEY)); draw(null); }
+export async function reset() { await tx('readwrite', s => s.delete(KEY)); if (LOOK.keep) { LOOK.keep(null); location.reload(); } else draw(null); }

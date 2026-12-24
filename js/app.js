@@ -151,7 +151,7 @@ function tick() {
   const r = S().running; if (!r || view !== 'timer') return;
   const e = elapsed(r), s = Math.max(0, Math.floor(e / 1000)), two = n => String(n).padStart(2, '0');
   $('tTime').textContent = s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
-  rose.light(e); LOOK.art?.tick?.(e, $('tTime').textContent);
+  rose.light(e); LOOK.art?.tick?.(e, $('tTime').textContent, r.goal);
   if (r.goal && !reached && e >= r.goal * 60000) { reached = true; say('goal', 'tLine'); LOOK.art?.flash('goal'); }
 }
 setInterval(tick, 500);
