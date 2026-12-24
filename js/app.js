@@ -335,6 +335,10 @@ setKind(kind); $('goal').value = S().last.goal || '0';
 // iOSのホーム画面アプリは、画面がステータスバーの分だけ短くなり、下に描けない帯が残ることがある。帯が下の余白を兼ねるので、余白を二重に取らない
 const strip = () => { const gap = matchMedia('(display-mode:standalone)').matches && innerHeight > innerWidth ? screen.height - innerHeight : 0; document.documentElement.classList.toggle('strip', gap > 20 && gap < 80); };
 strip(); addEventListener('resize', strip);
+// 向きを変える間、iOSは並べ替えた後の画面を回して見せる。途中の崩れた形を見せないよう、回り終わるまで中身を隠す
+let turning; matchMedia('(orientation:landscape)').addEventListener('change', () => {
+  const c = document.documentElement.classList; c.add('turning'); clearTimeout(turning); turning = setTimeout(() => c.remove('turning'), 420);
+});
 st.save(); sound.init(); movie.init(); await ch.load();
 S().running ? openTimer() : go('home');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

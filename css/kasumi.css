@@ -126,7 +126,7 @@ body.paused #rose{opacity:1}body.paused #tBig{color:#8a8a8a}
 #wear .cap{margin:0 0 4px;font:700 13px/1.4 var(--serif)}
 
 /* ---- 共通の部品 ---- */
-#sound h3{font:400 14px/1.5 var(--cut)}html{background:#000}html:has(body[data-view=timer]){background:#8f000c}   /* 画面の下に描けない帯が残る時の色 */
+#sound h3{font:400 14px/1.5 var(--cut)}html{background:#000}html:has(body[data-view=timer]){background:#0b0b0b}   /* 画面の下に描けない帯が残る時の色 */
 h1{font:400 23px/1.4 var(--cut)}#plan>h1,#setup>h1,#lDate{width:fit-content;padding:5px 24px 6px 14px;background:#fff;color:#000;rotate:-2deg;clip-path:polygon(0 8%,100% 0,96% 100%,2% 94%)}
 #plan>h1::first-letter,#setup>h1::first-letter{color:var(--red)}#lDate{justify-self:center;padding:5px 18px;font-size:19px}
 .view h2{width:fit-content;font:400 16px/1.4 var(--cut);padding:4px 26px 5px 12px;margin-left:-6px;background:var(--red);color:#fff;clip-path:polygon(0 0,100% 9%,93% 100%,2% 92%);rotate:-1deg}
