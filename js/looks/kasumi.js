@@ -5,7 +5,7 @@ const FACES = { calm: ['normal'], wink: ['joy'], rest: ['joy'], sleepy: ['sad'],
 const PIC = ['normal', 'joy', 'serious', 'sad', 'wow', 'ouch', 'shy', 'flushed'];
 const EN = { study: ['勉強', 'STUDY'], read: ['読書', 'READ'], work: ['作業', 'WORK'], move: ['運動', 'MOVE'] };   // 名前を変えた種類には英語を付けない
 const WEEK = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-let today, pack = null, bust, now = 'normal', flashing;
+let today, pack = null, bust, now = 'normal', flashing, shown = '';
 
 /* ---- 服装：右はいつも全身（制服か怪盗服）。左の顔は、制服なら制服や私服、怪盗服なら怪盗 ---- */
 const WEAR = 'kiroku-kasumi', THIEF = ['thief', 'violet'];   // 着せ替えファイルの outfits のうち、怪盗のもの
@@ -49,12 +49,12 @@ const talk = (line, withBust) => { const t = el('div', 'talk'), box = el('div', 
 
 const art = {
   cards: null,
-  check(p, isImg) { const n = p.figure?.size; return isImg(p.bg) && isImg(p.figure?.src) && Array.isArray(n) && n.length === 2 && n.every(v => Number.isFinite(v) && v > 0) && isImg(p.cutin) && PIC.every(k => isImg(p.faces?.[k])) && (!p.cards || Array.isArray(p.cards) && p.cards.length === 12 && p.cards.every(isImg)) && (!p.cuts || Object.values(p.cuts).every(isImg))
+  check(p, isImg) { const n = p.figure?.size; return isImg(p.bg) && isImg(p.figure?.src) && Array.isArray(n) && n.length === 2 && n.every(v => Number.isFinite(v) && v > 0) && isImg(p.cutin) && PIC.every(k => isImg(p.faces?.[k])) && (!p.cards || Array.isArray(p.cards) && p.cards.length === 12 && p.cards.every(isImg)) && (!p.cuts || Object.values(p.cuts).every(isImg)) && (!p.timer || isImg(p.timer.src)) && (!p.clear || isImg(p.clear.src))
     && (!p.outfits || Array.isArray(p.outfits) && p.outfits.every(o => typeof o?.id === 'string' && typeof o.name === 'string' && isImg(o.faces?.normal) && Object.values(o.faces).every(isImg) && (!o.figure || isImg(o.figure.src) && Array.isArray(o.figure.size) && o.figure.size.length === 2 && o.figure.size.every(v => v > 0)))); },
   draw(p) {
     pack = p; art.cards = p?.cards || null; $('body').replaceChildren(); $('scene').replaceChildren(); $('bg').style.backgroundImage = p ? `url(${p.bg})` : '';
     if (p) {
-      const c = new Image(), s = el('span', 'cutin'); c.alt = ''; c.src = p.cutin; s.append(c); $('scene').append(s);
+      const c = new Image(), s = el('span', 'hero'); c.alt = ''; c.src = (p.timer || p.figure).src; s.append(c); $('scene').append(s);
     }
     $('wOpen').disabled = $('wearSet').hidden = !p; art.wear();
   },
@@ -62,7 +62,7 @@ const art = {
   wear() {
     if (!pack) return art.face(now);
     const f = fig() === 'thief' ? thief().figure : pack.figure, box = $('chara'), a = new Image(), [w, h] = f.size; a.alt = ''; a.className = 'base'; a.src = f.src;
-    box.style.aspectRatio = `${w}/${h}`; document.body.classList.toggle('wide', w / h > .6); $('body').replaceChildren(a); $('cheerImg').src = f.src; art.face(now);
+    box.style.aspectRatio = `${w}/${h}`; document.body.classList.toggle('wide', w / h > .6); $('body').replaceChildren(a); $('cheerImg').src = pack.clear?.src || f.src; $('cheer').classList.toggle('finish', !!pack.clear); art.face(now);
   },
   face(name) { now = name; if (!bust) return; bust.hidden = !pack; if (pack) bust.src = pic(outfit().faces, name); },
   // カットイン：始めた時 start、めやすの時間 goal、記録できた時 done（着せ替えファイルの cuts）
@@ -70,7 +70,12 @@ const art = {
     const src = pack?.cuts?.[name], f = $('flash'); clearTimeout(flashing); f.hidden = true; if (!src || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     f.firstChild.src = src; f.className = name; f.hidden = false; flashing = setTimeout(() => { f.hidden = true; }, name === 'start' ? 1050 : 1700);
   },
-  done: p => p.figure.src,
+  done: p => p.clear?.src || p.figure.src,
+  // タイマー：大きな時間（1文字ずつ傾ける）と、5分で1本ずつ満ちる12本の刃
+  tick(ms, text) {
+    if (text !== shown) { shown = text; $('tBig').className = text.length > 5 ? 'long' : ''; $('tBig').replaceChildren(...[...text].map(c => el('i', c === ':' ? 'co' : '', c))); }
+    const n = ms / 300000 % 12; [...$('tGauge').children].forEach((b, i) => b.style.setProperty('--f', Math.max(0, Math.min(1, n - i)).toFixed(3)));
+  },
 };
 export default {
   id: 'kasumi', name: 'かすみ', who: 'かすみ', color: '#ff4055', pack: 'pack-kasumi', lines, art, sharp: true,
@@ -84,6 +89,7 @@ export default {
     talk($('line'), true); talk($('tLine'), false);
     const h = el('div'); h.id = 'hud'; h.setAttribute('aria-hidden', 'true'); $('hDate').before(h); $('hDate').className = 'vh';
     $('cheerText').before(cutout('MISSION CLEAR!', 'big'));
+    const big = el('div'), g = el('div'); big.id = 'tBig'; g.id = 'tGauge'; for (const e of [big, g]) e.setAttribute('aria-hidden', 'true'); g.append(...Array.from({ length: 12 }, () => el('i'))); $('tTime').classList.add('vh'); $('tTime').after(big, g);
     const f = el('div'), i = new Image(); f.id = 'flash'; f.hidden = true; f.setAttribute('aria-hidden', 'true'); i.alt = ''; f.append(i);
     const d = el('dialog'), seg = el('div', 'seg'), list = el('div'), t = el('h2', '', '服装'); d.id = 'wear'; seg.id = 'wFig'; list.id = 'wList'; t.id = 'wHead'; d.setAttribute('aria-labelledby', 'wHead'); list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', '左の顔');
     d.append(t, el('p', 'cap', '右の立ち絵'), seg, el('p', 'cap', '左の顔'), list, button('primary', '決定', () => d.close())); d.onclick = e => { if (e.target === d) d.close(); }; document.body.append(f, d);
