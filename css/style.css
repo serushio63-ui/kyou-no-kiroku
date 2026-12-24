@@ -190,3 +190,9 @@ dialog{width:min(92vw,420px);padding:22px;border:1px solid var(--line);border-ra
 #begin{margin:auto auto calc(var(--sab) + 12px);padding:16px}#begin h2{margin-bottom:10px;font-size:17px}#begin .primary{margin:10px 0 0}
 dialog h2{margin:0 0 14px;font-size:21px}dialog .primary{margin:18px 0 6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 下に描けない帯がある時（app.js の strip） */
+html.strip{--sab:0px}
+/* 音の設定 */
+#sound h3{margin:16px 0 0;font:700 15px/1.5 var(--serif)}.sounds{list-style:none;margin:0;padding:0}.sounds li{display:flex;align-items:center;gap:2px;min-height:48px;border-bottom:1px solid var(--line)}.sounds span{flex:1;overflow:hidden}.sounds small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub);font-size:12px}
+.sounds .text{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 9px;margin:0;font-size:14px}.sounds .file input{position:absolute;opacity:0;width:1px;height:1px}
+.vol{display:flex;align-items:center;gap:14px;min-height:44px;font-size:14px}.vol input{flex:1;padding:0;height:44px;accent-color:var(--k)}

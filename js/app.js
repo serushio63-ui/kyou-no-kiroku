@@ -11,6 +11,7 @@ import { ALL, on, run } from './features/index.js';
 import { BASE_KINDS, RECENT_TITLES } from './config.js';
 import { $, el, button, clock2 } from './ui.js';
 import { LOOK, LOOKS, wear } from './looks/index.js';
+import * as sound from './sound.js';
 import * as plan from './plan.js';
 import * as rose from './rose.js';
 
@@ -19,7 +20,7 @@ let view = 'home', kind = KINDS[S().last.kind]?.start ? S().last.kind : Object.k
 
 function say(k, where = 'line') {
   const [f, text, p, once] = pick(...[k].flat());
-  $(where).textContent = text; ch.face(f); return [p, once];
+  $(where).textContent = text; ch.face(f); sound.voice(k); return [p, once];
 }
 function rest() { ch.pose(); ch.face(mood() === 'late' ? 'sleepy' : 'calm'); }
 // ホームの挨拶：時間帯のせりふに、月・天気・続いた日数のせりふを混ぜる
@@ -40,7 +41,7 @@ const running = () => ['run', S().running.kind];
 
 function go(v) {
   clearTimeout(settle);
-  view = v; document.body.dataset.view = v; ch.look();
+  view = v; document.body.dataset.view = v; ch.look(); sound.at(v);
   for (const id of ['home', 'timer', 'plan', 'log', 'review', 'setup']) $(id).hidden = id !== v;
   for (const b of $('nav').children) b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   scrollTo(0, 0);
@@ -263,6 +264,7 @@ function settings() {
     g.oninput = () => { S().goals[k] = Math.max(0, Math.round(Number(g.value) * 60) || 0); st.save(); };
     h.append(g, '時間'); row.append(el('i'), n, h); return row;
   }));
+  sound.show();
   $('myLines').value = S().myLines;
   $('features').replaceChildren(...ALL.map(f => {
     const l = el('label'), c = el('input'), t = el('span', '', f.name); c.type = 'checkbox'; c.checked = on(f); t.append(el('small', '', f.note));
@@ -318,6 +320,9 @@ LOOK.init?.({ today }); for (const e of document.querySelectorAll('[data-who]'))
 rose.build($('rose').querySelector('svg'));
 rv.init(api); plan.init(api); $('toReview').onclick = () => go('review');
 setKind(kind); $('goal').value = S().last.goal || '0';
-st.save(); await ch.load();
+// iOSのホーム画面アプリは、画面がステータスバーの分だけ短くなり、下に描けない帯が残ることがある。帯が下の余白を兼ねるので、余白を二重に取らない
+const strip = () => { const gap = matchMedia('(display-mode:standalone)').matches && innerHeight > innerWidth ? screen.height - innerHeight : 0; document.documentElement.classList.toggle('strip', gap > 20 && gap < 80); };
+strip(); addEventListener('resize', strip);
+st.save(); sound.init(); await ch.load();
 S().running ? openTimer() : go('home');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

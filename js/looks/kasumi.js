@@ -7,15 +7,18 @@ const EN = { study: ['勉強', 'STUDY'], read: ['読書', 'READ'], work: ['作�
 const WEEK = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 let today, pack = null, bust, now = 'normal', flashing;
 
-/* ---- 服装（着せ替えファイルの outfits。1つ目はいつもの制服） ---- */
-const WEAR = 'kiroku-kasumi';   // { id, up }。id: auto=季節におまかせ、up: アップで見せる
-let choice = {}; try { choice = JSON.parse(localStorage.getItem(WEAR)) || {}; } catch {}
+/* ---- 服装：右はいつも全身（制服か怪盗服）。左の顔は、制服なら制服や私服、怪盗服なら怪盗 ---- */
+const WEAR = 'kiroku-kasumi', THIEF = ['thief', 'violet'];   // 着せ替えファイルの outfits のうち、怪盗のもの
+let choice = {}; try { choice = JSON.parse(localStorage.getItem(WEAR)) || {}; } catch {}   // { fig: 右, uni: 制服の時の左, thief: 怪盗の時の左 }。uni は auto=季節におまかせ
+if (choice.id) choice = THIEF.includes(choice.id) ? { fig: 'thief', thief: choice.id } : { uni: choice.id };   // 前の形から移す
 const outfits = () => pack ? [{ id: 'uni', name: '制服', faces: pack.faces, figure: pack.figure }, ...(pack.outfits || [])] : [];
+const thief = () => outfits().find(o => o.id === 'thief' && o.figure), fig = () => choice.fig === 'thief' && thief() ? 'thief' : 'uni';
+const closet = () => outfits().filter(o => THIEF.includes(o.id) === (fig() === 'thief'));
 // 季節におまかせ：上から順に、当てはまって絵もあるもの。[服, (月, 日, 土日か) => 着るか]
 const SEASON = [['kimono', (m, d) => m === 1 && d <= 3], ['beach', (m, d, off) => m >= 6 && m <= 9 && off], ['summer', m => m >= 6 && m <= 9], ['knit', (m, d, off) => (m === 12 || m <= 2) && off], ['coat', m => m === 1], ['scarf', m => m === 12 || m === 2], ['sport', (m, d, off) => off]];
 function outfit() {
-  const all = outfits(), find = id => all.find(o => o.id === id);
-  if (choice.id !== 'auto') return find(choice.id) || all[0];
+  const all = closet(), id = choice[fig()], find = id => all.find(o => o.id === id);
+  if (id !== 'auto') return find(id) || all[0];
   const [, m, d] = today().split('-').map(Number), off = new Date(`${today()}T12:00`).getDay() % 6 === 0;
   for (const [id, when] of SEASON) if (find(id) && when(m, d, off)) return find(id);
   return all[0];
@@ -23,9 +26,9 @@ function outfit() {
 const pic = (faces, name) => faces[name] || (FACES[name] || []).map(k => faces[k]).find(Boolean) || faces.normal;
 function dress(next) { Object.assign(choice, next); try { localStorage.setItem(WEAR, JSON.stringify(choice)); } catch {} art.wear(); picker(); }
 function picker() {
-  const now = outfit(), auto = choice.id === 'auto', card = (name, src, on, go) => { const b = button('', '', go), i = new Image(); i.alt = ''; i.src = src; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', on); b.append(i, el('span', '', name)); return b; };
-  $('wUp').hidden = !now?.figure; $('wUp').replaceChildren(...[['全身', false], ['アップ', true]].map(([t, v]) => { const b = button('', t, () => dress({ up: v })); b.setAttribute('aria-pressed', !!choice.up === v); return b; }));
-  $('wList').replaceChildren(...(now ? [card('季節におまかせ', now.faces.normal, auto, () => dress({ id: 'auto' }))] : []), ...outfits().map(o => card(o.name, o.faces.normal, !auto && o === now || !auto && o.id === now.id, () => dress({ id: o.id }))));
+  const now = outfit(), f = fig(), auto = choice[f] === 'auto', card = (name, src, on, go) => { const b = button('', '', go), i = new Image(); i.alt = ''; i.src = src; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', on); b.append(i, el('span', '', name)); return b; };
+  $('wFig').hidden = !thief(); $('wFig').replaceChildren(...[['制服', 'uni'], ['怪盗服', 'thief']].map(([t, v]) => { const b = button('', t, () => dress({ fig: v })); b.setAttribute('aria-pressed', f === v); return b; }));
+  $('wList').replaceChildren(...(f === 'uni' && now ? [card('季節におまかせ', now.faces.normal, auto, () => dress({ uni: 'auto' }))] : []), ...closet().map(o => card(o.name, o.faces.normal, !auto && o.id === now.id, () => dress({ [f]: o.id }))));
 }
 function openPicker() { picker(); $('wear').showModal(); $('wList').querySelector('[aria-checked=true]')?.scrollIntoView({ block: 'center' }); }
 
@@ -55,16 +58,13 @@ const art = {
     }
     $('wOpen').disabled = $('wearSet').hidden = !p; art.wear();
   },
-  // いまの服装の絵を置く。全身の絵がある服は全身、無い服とアップの時は胸から上（表情も変わる）
+  // 右に全身、左に顔を置く。横に広い絵（wide）は裾を操作の後ろへ流す
   wear() {
-    const o = pack && outfit(), box = $('chara'), full = !!o?.figure && !choice.up; if (!o) return art.face(now);
-    const a = new Image(); a.alt = ''; a.className = 'base'; if (full) a.src = o.figure.src;
-    const [w, h] = full ? o.figure.size : [530, 660]; box.style.aspectRatio = `${w}/${h}`;
-    box.classList.toggle('up', !full); document.body.classList.toggle('up', !full); box.classList.toggle('wide', full && w / h > .6); $('body').replaceChildren(a);
-    $('cheerImg').src = full ? o.figure.src : pic(o.faces, 'joy'); $('cheer').classList.toggle('up', !full);
-    art.face(now);
+    if (!pack) return art.face(now);
+    const f = fig() === 'thief' ? thief().figure : pack.figure, box = $('chara'), a = new Image(), [w, h] = f.size; a.alt = ''; a.className = 'base'; a.src = f.src;
+    box.style.aspectRatio = `${w}/${h}`; box.classList.toggle('wide', w / h > .6); $('body').replaceChildren(a); $('cheerImg').src = f.src; art.face(now);
   },
-  face(name) { now = name; if (!bust) return; const o = pack && outfit(), up = $('chara').classList.contains('up'); bust.hidden = !o || up; if (!o) return; const src = pic(o.faces, name); if (up) $('body').firstChild.src = src; else bust.src = src; },
+  face(name) { now = name; if (!bust) return; bust.hidden = !pack; if (pack) bust.src = pic(outfit().faces, name); },
   // カットイン：始めた時 start、めやすの時間 goal、記録できた時 done（着せ替えファイルの cuts）
   flash(name) {
     const src = pack?.cuts?.[name], f = $('flash'); clearTimeout(flashing); f.hidden = true; if (!src || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
@@ -85,8 +85,8 @@ export default {
     const h = el('div'); h.id = 'hud'; h.setAttribute('aria-hidden', 'true'); $('hDate').before(h); $('hDate').className = 'vh';
     $('cheerText').before(cutout('MISSION CLEAR!', 'big'));
     const f = el('div'), i = new Image(); f.id = 'flash'; f.hidden = true; f.setAttribute('aria-hidden', 'true'); i.alt = ''; f.append(i);
-    const d = el('dialog'), up = el('div', 'seg'), list = el('div'), t = el('h2', '', '服装'); d.id = 'wear'; up.id = 'wUp'; list.id = 'wList'; t.id = 'wHead'; d.setAttribute('aria-labelledby', 'wHead'); list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', '服装');
-    d.append(t, up, list, button('primary', '決定', () => d.close())); d.onclick = e => { if (e.target === d) d.close(); }; document.body.append(f, d);
+    const d = el('dialog'), seg = el('div', 'seg'), list = el('div'), t = el('h2', '', '服装'); d.id = 'wear'; seg.id = 'wFig'; list.id = 'wList'; t.id = 'wHead'; d.setAttribute('aria-labelledby', 'wHead'); list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', '左の顔');
+    d.append(t, el('p', 'cap', '右の立ち絵'), seg, el('p', 'cap', '左の顔'), list, button('primary', '決定', () => d.close())); d.onclick = e => { if (e.target === d) d.close(); }; document.body.append(f, d);
     $('looks').after(Object.assign(button('ghost', '服装を選ぶ', openPicker), { id: 'wearSet', hidden: true }));
   },
   // ホームを描くたびに呼ばれる。wx=今日の天気

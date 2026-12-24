@@ -8,7 +8,8 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | せりふを足す・直す（こいし） | `js/lines.js` の該当する key に1行 |
 | 見た目（こいし／かすみ）ごとの言葉・呼び名・種類の色・絵の並べ方 | `js/looks/〇〇.js`。増やす時は `js/looks/index.js` に1行と、`index.html` 先頭の切り替え |
 | かすみのせりふ | `js/looks/kasumi-lines.js`（key は `js/lines.js` とそろえる） |
-| かすみの服装（季節の割り当て、選ぶ小窓、カットイン） | `js/looks/kasumi.js`。服の絵は着せ替えファイルの `outfits`（`id,name,faces,figure`。`figure` があれば全身で出る）、カットインは `cuts`（`start,goal,done`） |
+| かすみの服装（季節の割り当て、選ぶ小窓、カットイン） | `js/looks/kasumi.js`。服の絵は着せ替えファイルの `outfits`（`id,name,faces,figure`。右の立ち絵はいつも全身で、`figure` を持つ制服と怪盗服だけ。左の顔は服装で変わる）、カットインは `cuts`（`start,goal,done`） |
+| BGMと声（場面、鳴らし方、設定） | `js/sound.js` の `BGM` と `VOICE`。音声ファイルは端末にだけ置く |
 | かすみの大きさ・位置・色 | `css/kasumi.css`（`style.css` の上に重なる） |
 | 数字・名前・色・日付（種類、仲の段階、季節、行事、保存先） | `js/config.js` |
 | 機能を足す・外す | `js/features/〇〇.js` を1つ作り、`js/features/index.js` に1行。差し込み口の説明も index.js の先頭にある |
@@ -26,7 +27,7 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 ## 守ること
 - Googleの合言葉とURLは `kiroku-gcal` に別に置き、バックアップにもリポジトリにも入れない。
 - 記録は端末の `localStorage`（`kiroku-v2`）にしか無い。項目を増やす時は `store.js` の `blank()` に初期値を足す。既存の項目の形や名前は変えない。種類の key（study など）も変えない。
-- キャラクターの絵はリポジトリに入れない（公開のため）。着せ替えファイルとして端末に読み込む。
+- キャラクターの絵と音声はリポジトリに入れない（公開のため）。着せ替えファイルとして端末に読み込む。
 - 利用者の文字は `textContent` で入れる（`innerHTML` を使わない）。
 - 日付は `today()`（朝4時までは前の日）と `shift()` を使う。
 - ホームは絵と情報が主役。常に出るボタンや文字を増やさず、入力は押した時だけ出す。押す所は高さ44px以上、入力欄の文字は16px以上（iOSの拡大防止）。
