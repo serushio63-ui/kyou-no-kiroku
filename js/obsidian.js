@@ -1,19 +1,10 @@
 // 1日分のMarkdownと、Obsidian（Advanced URI）へ送るリンクを作る。
 import { S, KINDS, TPL, sessionsOf, total, hm, clock } from './store.js';
+import { parse as parseDiary } from './diary.js';
 const q = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 const flat = s => String(s || '').replace(/\s+/g, ' ').trim();
 
-export function parseDiary(raw) {
-  const t = String(raw || '').replace(/\r/g, '').replace(/^\s*```[a-z]*\n?/i, '').replace(/\n?```\s*$/, '').trim();
-  const o = { mood: '', tags: [], body: t }, i = t.search(/^---\s*$/m);
-  if (i < 0) return o;
-  const head = t.slice(0, i);
-  o.body = t.slice(i).replace(/^---\s*\n?/, '').trim();
-  const m = head.match(/気分\s*[:：]\s*([1-5])/), g = head.match(/タグ\s*[:：]\s*(.+)/);
-  if (m) o.mood = Number(m[1]);
-  if (g) o.tags = [...new Set(g[1].split(/[,、，\s]+/).map(x => x.replace(/^#/, '').trim()).filter(Boolean))];
-  return o;
-}
+export { parse as parseDiary } from './diary.js';
 
 export function markdown(d) {
   const x = S.days[d] || {}, dy = parseDiary(x.note), list = sessionsOf(d), wx = x.wx;

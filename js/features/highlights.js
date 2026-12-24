@@ -1,9 +1,10 @@
 // 日記のまとめ：期間中の日記から「ハイライト」と、人・場所などのタグを拾う。
 import { S } from '../store.js';
 import { parseDiary } from '../obsidian.js';
+import { unbullet } from '../diary.js';
 import { el, button, md } from '../ui.js';
 // 「## ハイライト」の下の箇条書きを取り出す
-export const picks = note => (parseDiary(note).body.split(/^##\s*ハイライト\s*$/m)[1] || '').split(/^##\s/m)[0].split('\n').map(l => l.replace(/^\s*[-*・]\s*/, '').trim()).filter(Boolean);
+export const picks = note => (parseDiary(note).body.split(/^##\s*ハイライト\s*$/m)[1] || '').split(/^##\s/m)[0].split('\n').map(l => unbullet(l.trim()).trim()).filter(Boolean);
 export function gather(days) {
   const hi = [], tags = new Map();
   for (const d of days) {

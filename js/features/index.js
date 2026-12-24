@@ -6,9 +6,11 @@
 //   chips(d, api)   ホームの小さなボタン [{ text, act }]
 //   home(d, api)    ホームを描いた後の飾りつけ（オフの時は off() が呼ばれる）
 //   review(o, api)  ふりかえりの下に足す要素。o = { days, unit, today }
-//   log(d)      きろくの日記欄の下に足す要素
+//   write(d, api)   きろくの日記欄の上に足す要素
+//   log(d, api)     きろくの日記欄の下に足す要素
+//   noted(d)    その日の日記が変わった時（1文字ごとに呼ばれるので軽く）
 //   done(before, after)  記録した直後のひと言。before/after は合計の分数
-// api = { go, start(kind, title, goal), openDay(d), redraw() }
+// api = { go, start(kind, title, goal), openDay(d), redraw(), note(d, text) 日記を入れ替える, told(d, key, text) 終わったことを伝える }
 import { S } from '../store.js';
 import news from './news.js';
 import season from './season.js';
@@ -23,8 +25,11 @@ import material from './material.js';
 import exporter from './export.js';
 import quiet from './quiet.js';
 import backup from './backup.js';
+import talk from './talk.js';
+import mood from './mood.js';
+import keep from './keep.js';
 
-export const ALL = [news, season, plan, again, goals, highlights, rosewindow, bond, past, exporter, material, quiet, backup];
+export const ALL = [news, season, talk, mood, keep, plan, again, goals, highlights, rosewindow, bond, past, exporter, material, quiet, backup];
 export const on = f => !S.off.includes(f.id);
 // 1つが失敗しても、ほかの機能と本体は止めない
 export function run(hook, ...args) {

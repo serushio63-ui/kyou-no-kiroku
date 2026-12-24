@@ -18,6 +18,17 @@ for(const [n,k] of [[1,'一'],[10,'十'],[11,'十一'],[20,'二十'],[105,'百�
 const {added}=await imp('obsidian.js');
 const o1='---\ndate: x\nmood: 3\n---\n\n- 起床：07:00\n- 勉強：30分\n\n## タイムログ\n- 勉強 30分\n',o2='---\ndate: x\nmood: 4\n---\n\n- 起床：07:00\n- 勉強：1時間00分\n\n## タイムログ\n- 勉強 30分\n- 勉強 30分\n\n## 日記\n一段目。\n\n二段目。\n';
 assert.equal(added(o1,o1),'');assert.equal(added(o1,o2),'- 気分：4\n- 勉強：1時間00分\n\n### タイムログ\n- 勉強 30分\n\n## 日記\n一段目。\n\n二段目。');
+/* 日記の文章：分ける・組み立てる・控える */
+const y=await imp('diary.js'),{S:YS}=await imp('store.js');
+assert.deepEqual(y.parse('```\n気分: 4\nタグ: 日記, 人/姉\n---\n## 日記\nあ\n```'),{mood:4,tags:['日記','人/姉'],body:'## 日記\nあ'});
+assert.deepEqual(y.parse('タグ:\n気分: 4\n---\nあ'),{mood:4,tags:[],body:'あ'});assert.equal(y.parse('前半\n---\n後半').body,'前半\n---\n後半');assert.equal(y.parse('気分：3\n捨てない文\n---\n後半').body,'捨てない文\n\n後半');assert.equal(y.parse('---\n本文').body,'本文');
+for(const b of ['','あ','前半\n---\n後半','---\n題\n---\n本','気分: 2 まあまあ\nタグ: 日記\n---\nあ','今日の気分：良い\n---\nあ','気分: 5\n---\n']){const m4=y.setMood(b,4);assert.equal(y.parse(m4).mood,4,b);assert.equal(y.parse(m4).body,y.parse(b).body,b);assert.equal(y.parse(y.setMood(m4,0)).mood,'',b);assert.equal(y.parse(y.setMood(m4,0)).body,y.parse(b).body,b);
+ const t=y.setTags(b,['人/$&','外食']);assert.deepEqual(y.parse(t).tags,['日記','人/$&','外食'],b);assert.equal(y.parse(t).body,y.parse(b).body,b);assert.equal(y.parse(t).mood,y.parse(b).mood,b)}
+assert(y.setMood('気分: 2 まあまあ\n---\nあ',4).startsWith('気分: 4 まあまあ'));assert.equal(y.setMood(y.setMood('',3),0),'');
+for(const b of ['','ただの文','## 日記\nあ\n\nい\n\n## ハイライト\n- 一\n  - 二\n\n## 明日の自分へ\n1. 寝る\n\n## 写真\n![[a]]'])assert.equal(y.build(y.answers(b).a,b),b==='ただの文'?'## 日記\nただの文':b);
+assert.equal(y.build({best:'あ\n\n- い'}),'## ハイライト\n- あ\n- い');assert.equal(y.cleanTag(' #大学の 友達、/'),'大学の_友達');assert.equal(y.unbullet('**太字**'),'**太字**');
+{const L='二十文字をこえる長さの文章をここに置いて試す。',d='2026-01-01';y.typed(d,'','あ',0);y.typed(d,'あ',L,100);y.typed(d,L,L+'い',9000);y.typed(d,L+'い','',9100);assert.equal(y.kept(d)[0].text,L,'手が止まっていた時の文');y.typed(d,'','う',9200);y.typed(d,'う','',9300);assert.equal(y.kept(d).length,1);
+ y.keep(d,L.slice(0,9));assert.equal(y.kept(d).length,1,'短くなっただけの文は重ねない');for(let i=0;i<9;i++)y.keep(d,i+'番目');assert.equal(y.kept(d).length,6);for(let i=1;i<20;i++)y.keep('2026-02-'+i,'x'+i);assert.equal(Object.keys(YS.noteLog).length,14)}
 /* くり返し・時刻 */
 const {nextDue}=await imp('plan.js'),g=await imp('gcal.js');
 assert.equal(nextDue({due:'2026-12-20',repeat:'day'},'2026-12-22'),'2026-12-23');assert.equal(nextDue({due:'2026-12-24',repeat:'week'},'2026-12-22'),'2026-12-31');assert.equal(nextDue({due:'2026-12-25',repeat:'weekday'},'2026-12-25'),'2026-12-28');

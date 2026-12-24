@@ -15,6 +15,7 @@ import * as sound from './sound.js';
 import * as movie from './movie.js';
 import * as plan from './plan.js';
 import * as rose from './rose.js';
+import * as diary from './diary.js';
 
 const S = () => st.S;
 let drawn = '', view = 'home', kind = KINDS[S().last.kind]?.start ? S().last.kind : Object.keys(KINDS).find(k => KINDS[k].start), cur = today(), lock = null, reached = false, settle;
@@ -138,7 +139,15 @@ function begin(kind, title, goal = 0) {
   S().running = { kind, title, start: Date.now(), paused: 0, pausedAt: 0, goal: Number(goal) || 0 };
   st.save(); reached = false; openTimer(); say('start', 'tLine'); LOOK.art?.flash('start');
 }
-const api = { go, start: begin, openDay: d => { go('log'); cur = d; logView(); }, redraw: () => { if (view === 'home') home(); else if (view === 'plan' && !$('item').open) plan.show(); } };
+// 日記を入れ替える（機能から）。開いている日なら、欄と送る中身も合わせる
+function putNote(d, text) { st.day(d).note = text; const ok = st.save(); if (view === 'log' && d === cur) { $('note').value = text; refresh(); if (!ok) $('msg').textContent = FULL; } }
+function told(d, key, text) {
+  const said = key && LINES[key]?.length;
+  if (view === 'home') { home(); if (said) ch.pose(say(key)[0], 'nod'); else $('line').textContent = text; }
+  else if (view === 'log' && d === cur) { $('msg').textContent = text; $('send').scrollIntoView({ block: 'center' }); }
+}
+const FULL = '保存できませんでした。端末の空き容量を確かめてください。';
+const api = { go, note: putNote, told, start: begin, openDay: d => { go('log'); cur = d; logView(); }, redraw: () => { if (view === 'home') home(); else if (view === 'plan' && !$('item').open) plan.show(); } };
 function openTimer() {
   const r = S().running; setKind(r.kind); go('timer');
   $('tKind').textContent = r.title || KINDS[r.kind].name;
@@ -200,17 +209,19 @@ function logView() {
     li.append(t, b); return li;
   }) : [Object.assign(document.createElement('li'), { className: 'none', textContent: 'まだ記録がありません。' })]));
   for (const k of ['wake', 'sleep', 'note']) $(k).value = x[k] || '';
-  $('msg').textContent = ''; $('logMore').replaceChildren(...run('log', cur)); refresh(); calendar();
+  $('msg').textContent = ''; $('logTop').replaceChildren(...run('write', cur, api)); $('logMore').replaceChildren(...run('log', cur, api)); refresh(); calendar();
 }
 function refresh() {
   const x = S().days[cur] || {}, o = target(cur), p = parseDiary(x.note);
   $('wx').textContent = x.wx ? `${x.wx.label}　${x.wx.max ?? '—'}℃ / ${x.wx.min ?? '—'}℃` : '天気はまだ取得していません';
   $('parsed').textContent = x.note?.trim() ? `気分 ${p.mood || '—'}　${p.tags.join('、')}` : '';
   $('send').href = o.url; $('path').textContent = o.path; $('pv').textContent = o.data;
+  run('noted', cur);
   $('send').textContent = !o.fresh ? 'もう一度送る' : o.append && x.sent ? 'Obsidianに追記する' : 'Obsidianに送る';
 }
 for (const k of ['wake', 'sleep', 'note']) $(k).addEventListener('input', () => {
-  st.day(cur)[k] = $(k).value; if (!st.save()) $('msg').textContent = '保存できませんでした。端末の空き容量を確かめてください。'; refresh();
+  const x = st.day(cur); if (k === 'note') diary.typed(cur, x.note || '', $(k).value);
+  x[k] = $(k).value; if (!st.save()) $('msg').textContent = FULL; refresh();
 });
 $('prev').onclick = () => { cur = shift(cur, -1); logView(); };
 $('next').onclick = () => { if (cur < today()) { cur = shift(cur, 1); logView(); } };
@@ -229,7 +240,7 @@ $('paste').onclick = async () => {
   try {
     const t = await navigator.clipboard.readText(), old = $('note').value.trim();
     if (!t.trim() || old && old !== t.trim() && !confirm('いまの日記を、コピーした文章で置き換えますか？')) return;
-    $('note').value = t; $('note').dispatchEvent(new Event('input')); $('msg').textContent = '貼り付けました。';
+    diary.keep(cur, $('note').value); putNote(cur, t); $('msg').textContent = '貼り付けました。';
   } catch { $('msg').textContent = '貼り付けできませんでした。欄を長押しして「ペースト」を選んでください。'; }
 };
 async function getWx(d) {

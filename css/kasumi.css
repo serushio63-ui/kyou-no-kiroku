@@ -149,6 +149,9 @@ input,select,textarea,pre{background:#000;border:1.5px solid rgb(255 255 255/.55
 .task .check::before{border:2px solid #fff;rotate:-6deg}.task .check.on::before{background:var(--red);color:#fff}.task small.late{color:#ff8b95}.task .go{border:2px solid var(--kc);background:#000;color:#fff;font-weight:700}
 .event time{color:#fff;border-left:4px solid var(--c,var(--red))}.steps a{color:#fff}.toggles input{accent-color:var(--red)}.past .quote{font-weight:500;color:#e6e6e6}
 .tags span{background:#000;border:1.5px solid #fff}
+/* 日記を書く：月の代わりに大きな数字 */
+.moods svg{display:none}.moods button{border:2px solid rgb(255 255 255/.55);background:#000;transform:skewX(-6deg);min-height:56px}.moods b{font:400 26px/1 var(--num);color:#fff}.moods button[aria-pressed=true]{background:var(--red);border-color:#fff}.moods button[aria-pressed=true] b{color:#fff}
+.choice button{border:2px solid rgb(255 255 255/.55);background:#000}.choice button[aria-pressed=true]{background:#fff;border-color:#fff;color:#000}#tkBar{height:5px;background:linear-gradient(90deg,var(--red) calc(var(--p,0)*100%),rgb(255 255 255/.25) 0)}
 dialog{background:#0b0b0b;border:4px solid #fff;box-shadow:9px 9px 0 var(--red)}dialog::backdrop{background:rgb(0 0 0/.72)}dialog h2{font:400 20px/1.4 var(--cut)}#begin{margin-bottom:calc(var(--sab) + 24px)}
 .rw{filter:none}.rw .frame{fill:#000;stroke:#fff;stroke-opacity:.9}.rw .pane{fill:#1b1b1b;stroke:#fff;stroke-opacity:.45}.rw .pane.now{stroke:#ffd23f;stroke-width:2.4}
 .cutout .sp{width:.35em;background:none!important}
