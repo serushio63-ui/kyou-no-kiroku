@@ -68,7 +68,7 @@ input,select,textarea,pre{background:#fffdf8;border-color:rgb(94 58 44/.42)}inpu
 .meter .track{background:linear-gradient(90deg,var(--c) calc(var(--g)*100%),rgb(94 58 44/.15) 0)}
 .task .check::before{border-color:#8d6c5e}.task .check.on::before{background:#1f7a86;color:#fff}.task small.late{color:#b3263f}.event time,.past .quote{color:var(--ink)}
 .toggles input{accent-color:#1f7a86}.vol input{accent-color:#1f7a86}
-.moods circle{fill:#6b5a83;stroke:#6b5a83}.moods path{fill:#ffe9a6}.moods button[aria-pressed=true]{border-color:#c98a1a;background:rgb(244 185 47/.3)}.choice button{background:var(--paper)}.choice button[aria-pressed=true]{background:#1f7a86;border-color:#1f7a86;color:#fff}
+.moods circle{fill:#6b5a83;stroke:#6b5a83}.moods path{fill:#ffe9a6}.moods button[aria-pressed=true]{border-color:#c98a1a;background:rgb(244 185 47/.3)}#talk{--card:var(--paper)}.choice button{background:var(--paper)}.choice button[aria-pressed=true]{background:#1f7a86;border-color:#1f7a86;color:#fff}
 dialog{background:var(--paper)}dialog::backdrop{background:rgb(74 34 30/.45)}
 .rw{filter:none}.rw .frame{fill:#fffdf8;stroke:#8d6c5e}.rw .pane{fill:#f3e6d4;stroke:#8d6c5e}.rw .pane.now{stroke:#5e3a2c}.rw text{fill:var(--ink)}
 @media (orientation:portrait) and (max-height:700px){.top{padding:13px 11px 7px;font-size:12px}#hDate{font-size:17px}#week,#hLife{display:none}.tiles button,.tiles[style*="--n: 4"] button{min-height:60px}#rose{grid-template-columns:84px 1fr}#rose .pot{width:84px}}

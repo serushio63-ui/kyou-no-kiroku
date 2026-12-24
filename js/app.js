@@ -140,7 +140,7 @@ function begin(kind, title, goal = 0) {
   st.save(); reached = false; openTimer(); say('start', 'tLine'); LOOK.art?.flash('start');
 }
 // 日記を入れ替える（機能から）。開いている日なら、欄と送る中身も合わせる
-function putNote(d, text) { st.day(d).note = text; const ok = st.save(); if (view === 'log' && d === cur) { $('note').value = text; refresh(); if (!ok) $('msg').textContent = FULL; } }
+function putNote(d, text) { st.day(d).note = text; const ok = st.save(); if (view === 'log' && d === cur) { $('note').value = text; refresh(); if (!ok) $('msg').textContent = FULL; } return ok; }
 function told(d, key, text) {
   const said = key && LINES[key]?.length;
   if (view === 'home') { home(); if (said) ch.pose(say(key)[0], 'nod'); else $('line').textContent = text; }
@@ -219,8 +219,8 @@ function refresh() {
   run('noted', cur);
   $('send').textContent = !o.fresh ? 'もう一度送る' : o.append && x.sent ? 'Obsidianに追記する' : 'Obsidianに送る';
 }
-for (const k of ['wake', 'sleep', 'note']) $(k).addEventListener('input', () => {
-  const x = st.day(cur); if (k === 'note') diary.typed(cur, x.note || '', $(k).value);
+for (const k of ['wake', 'sleep', 'note']) $(k).addEventListener('input', e => {
+  const x = st.day(cur); if (k === 'note') diary.typed(cur, x.note || '', $(k).value, e.inputType);
   x[k] = $(k).value; if (!st.save()) $('msg').textContent = FULL; refresh();
 });
 $('prev').onclick = () => { cur = shift(cur, -1); logView(); };
@@ -240,7 +240,7 @@ $('paste').onclick = async () => {
   try {
     const t = await navigator.clipboard.readText(), old = $('note').value.trim();
     if (!t.trim() || old && old !== t.trim() && !confirm('いまの日記を、コピーした文章で置き換えますか？')) return;
-    diary.keep(cur, $('note').value); putNote(cur, t); $('msg').textContent = '貼り付けました。';
+    diary.keep(cur, $('note').value); if (putNote(cur, t)) $('msg').textContent = '貼り付けました。';
   } catch { $('msg').textContent = '貼り付けできませんでした。欄を長押しして「ペースト」を選んでください。'; }
 };
 async function getWx(d) {

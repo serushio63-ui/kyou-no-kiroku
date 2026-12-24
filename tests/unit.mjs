@@ -27,7 +27,14 @@ for(const b of ['','あ','前半\n---\n後半','---\n題\n---\n本','気分: 2 �
 assert(y.setMood('気分: 2 まあまあ\n---\nあ',4).startsWith('気分: 4 まあまあ'));assert.equal(y.setMood(y.setMood('',3),0),'');
 for(const b of ['','ただの文','## 日記\nあ\n\nい\n\n## ハイライト\n- 一\n  - 二\n\n## 明日の自分へ\n1. 寝る\n\n## 写真\n![[a]]'])assert.equal(y.build(y.answers(b).a,b),b==='ただの文'?'## 日記\nただの文':b);
 assert.equal(y.build({best:'あ\n\n- い'}),'## ハイライト\n- あ\n- い');assert.equal(y.cleanTag(' #大学の 友達、/'),'大学の_友達');assert.equal(y.unbullet('**太字**'),'**太字**');
-{const L='二十文字をこえる長さの文章をここに置いて試す。',d='2026-01-01';y.typed(d,'','あ',0);y.typed(d,'あ',L,100);y.typed(d,L,L+'い',9000);y.typed(d,L+'い','',9100);assert.equal(y.kept(d)[0].text,L,'手が止まっていた時の文');y.typed(d,'','う',9200);y.typed(d,'う','',9300);assert.equal(y.kept(d).length,1);
+/* 点検で見つかった、消えてはいけない文 */
+for(const b of ['メモ\n```\nlet a=1\n```','```\nlet a=1\n```\nメモ','```\nただのコード\n```','値札のタグ: 500円を見た。\n---\n夜は雨。','散歩した。気分: 最高！\n昼寝。\n---\n夜は雨。','　字下げした段落。','---\ndate: 2026-01-01\ntags:\n  - あ\n---\n本文'])for(const f of [n=>y.setMood(n,4),n=>y.setTags(n,['人/母'])])assert.equal(y.parse(f(b)).body,b);
+assert.deepEqual(y.parse(y.setTags('タグ: 日記, 人/母　気分: 4\n---\n本文',['人/母','外食'])),{mood:4,tags:['日記','人/母','外食'],body:'本文'});assert.deepEqual(y.parse('- 気分: 4\n- タグ: 日記\n---\nあ'),{mood:4,tags:['日記'],body:'あ'});
+{const b='## ハイライト\n### 朝\n- 散歩\n  続きの行\n> 引用',a=y.answers(b).a;assert.equal(y.build({...a,best:a.best+'\n足した'},b),b+'\n- 足した')}
+{const T='止まらずに一気に書いた五十文字ほどの日記を、すぐに全部選んで消してしまった時。',go=(d,how,end)=>{let o='';for(let i=1;i<=T.length;i++){y.typed(d,o,T.slice(0,i),'insertText',i*50);o=T.slice(0,i)}y.typed(d,T,end,how,T.length*50+100);return y.kept(d)[0]?.text};
+ assert.equal(go('2025-01-01','deleteContentBackward',''),T);assert.equal(go('2025-01-02','insertText','あ'),T);assert.equal(go('2025-01-03','deleteByCut',T.slice(0,12)),T);assert.equal(go('2025-01-04','insertText',T.slice(0,20)+'音声入力の書き換えで二十文字ほど変わる所'),undefined,'書き換えでは控えない')}
+for(const k in YS.noteLog)delete YS.noteLog[k];
+{const L='二十文字をこえる長さの文章をここに置いて試す。',d='2026-01-01';y.typed(d,'','あ','',0);y.typed(d,'あ',L,'',100);y.typed(d,L,L+'い','',9000);y.typed(d,L+'い','','',9100);assert.equal(y.kept(d)[0].text,L+'い','消える直前の文');y.typed(d,'','う','',9200);y.typed(d,'う','','',9300);assert.equal(y.kept(d).length,1);
  y.keep(d,L.slice(0,9));assert.equal(y.kept(d).length,1,'短くなっただけの文は重ねない');for(let i=0;i<9;i++)y.keep(d,i+'番目');assert.equal(y.kept(d).length,6);for(let i=1;i<20;i++)y.keep('2026-02-'+i,'x'+i);assert.equal(Object.keys(YS.noteLog).length,14)}
 /* くり返し・時刻 */
 const {nextDue}=await imp('plan.js'),g=await imp('gcal.js');

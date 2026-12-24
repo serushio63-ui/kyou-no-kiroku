@@ -18,6 +18,10 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | 数字・名前・色・日付（種類、仲の段階、季節、行事、保存先） | `js/config.js` |
 | 機能を足す・外す | `js/features/〇〇.js` を1つ作り、`js/features/index.js` に1行。差し込み口の説明も index.js の先頭にある |
 | ある機能の中身 | `js/features/` の同じ名前のファイル |
+| 日記の聞き取り（質問、順番、記録から入れる文） | `js/features/talk.js`。質問の言葉は `js/lines.js` と `js/looks/kasumi-lines.js` の `talk〇〇`（持ちこみには無くてよい。ふつうの言葉で聞く） |
+| 気分とタグを押す所 | `js/features/mood.js`。候補の言葉と月の形は `js/config.js` の `TAGS` と `MOODS` |
+| 前の文の控え（いつ控えるか、数） | `js/diary.js` の `typed` と `keep`、`js/config.js` の `NOTE_LOG`。画面は `js/features/keep.js` |
+| 日記の文章の形（気分・タグ・見出しの読み書き） | `js/diary.js` |
 | ニュース（取得元、除く言葉、本数、速さ） | `js/config.js` の `NEWS`。選び方は `js/news.js`、帯と一覧は `js/features/news.js`。取ってくるのは `js/gcal.js` のスクリプト（取得元を変えるだけなら貼り直しは要らない） |
 | ふりかえりの集計・グラフ | `js/review.js` |
 | Obsidianに書く日々の中身、上書き・追記 | `js/obsidian.js` |
@@ -33,6 +37,7 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 - Googleの合言葉とURLは `kiroku-gcal` に別に置き、バックアップにもリポジトリにも入れない。
 - 記録は端末の `localStorage`（`kiroku-v2`）にしか無い。項目を増やす時は `store.js` の `blank()` に初期値を足す。既存の項目の形や名前は変えない。種類の key（study など）も変えない。
 - キャラクターの絵と音声はリポジトリに入れない（公開のため）。着せ替えファイルとして端末に読み込む。
+- 日記は `days[日付].note` に1本の文章で入れる。形を読み書きするのは `js/diary.js` だけ。機能から日記を入れ替える時は `api.note` を使い、本文が変わるなら先に `keep` で控える。知らない見出しや書き方は、そのまま残す。
 - 利用者の文字は `textContent` で入れる（`innerHTML` を使わない）。
 - 記録の日付は `today()`（朝4時までは前の日）と `shift()` を使う。ホームに見せる日付・天気・月・行事だけは `realDay()`（本当の日付）。
 - ホームは絵と情報が主役。常に出るボタンや文字を増やさず、入力は押した時だけ出す。押す所は高さ44px以上、入力欄の文字は16px以上（iOSの拡大防止）。
@@ -42,5 +47,6 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 - グラフの色は `config.js` の `bar` を使う（色覚の違いを確認済みの組み合わせ）。
 
 ## 確かめ方
-- `node tests/unit.mjs`（月、せりふ、追記、くり返し、Googleのスクリプト）と `node tests/app.test.js`（画面、約20秒）
+- `node tests/unit.mjs`（月、せりふ、追記、くり返し、Googleのスクリプト）と `node tests/app.test.js`（画面）
+- 速く全部：`for i in 1 2 3; do PART=$i/3 node tests/app.test.js & done; wait`（約40秒）。日記を書く所のテストは `tests/diary.tests.js`
 - 一部だけ：`node tests/app.test.js 目標`　画面写真：`SHOT=<フォルダ>` を前につける

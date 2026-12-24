@@ -31,7 +31,7 @@ export const valid = s => !!s && Array.isArray(s.sessions) && s.sessions.every(x
 // 新しく増えた項目は初期値で補い、形のおかしい項目は初期値に戻す
 function fit(s) {
   const b = blank(), o = { ...b, ...s };
-  for (const k of ['names', 'goals', 'last', 'talk', 'noteLog']) if (!o[k] || typeof o[k] !== 'object') o[k] = b[k];
+  for (const k of ['names', 'goals', 'last', 'talk', 'noteLog']) if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = b[k];
   if (!Array.isArray(o.off)) o.off = []; for (const k of ['tasks', 'events']) o[k] = Array.isArray(o[k]) ? o[k].filter(x => x && typeof x.id === 'string' && typeof x.title === 'string') : [];
   if (typeof o.myLines !== 'string') o.myLines = '';
   return o;
