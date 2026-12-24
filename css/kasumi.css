@@ -63,7 +63,7 @@ body.wide #chara{top:auto;bottom:calc(var(--dock,200px) - 22px);height:min(66dvh
 body .dock:has(#quick:empty) .tiles{bottom:calc(100% + 20px)}   /* 名札に掛からないように */
 /* 会話の窓 */
 .talk{position:relative;min-height:112px;display:flex;align-items:flex-end}
-.bust{position:absolute;z-index:1;left:0;bottom:4px;width:126px;height:126px;object-fit:cover;clip-path:polygon(0 9%,88% 0,100% 84%,72% 100%,0 100%)}
+.bust{position:absolute;z-index:1;left:0;bottom:4px;width:126px;height:126px;object-fit:cover;object-position:50% 0;clip-path:polygon(0 0,100% 0,100% 84%,72% 100%,0 100%)}   /* 頭は切らず、服の下だけを斜めに落とす */
 .say{position:relative;flex:1;margin:0 10px 6px 12px;min-height:90px;display:flex;align-items:center;padding:22px 20px 14px 22px;isolation:isolate}
 .bust:not([hidden])+.say{margin-left:84px;padding-left:50px}
 .say::before,.say::after{content:"";position:absolute;z-index:-1;inset:0;background:#fff;clip-path:polygon(3% 14%,99% 0,100% 94%,0 100%)}

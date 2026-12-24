@@ -1,5 +1,5 @@
 import * as st from './store.js';
-import { KINDS, label, hm, today, shift, dayOf } from './store.js';
+import { KINDS, label, hm, today, realDay, shift, dayOf } from './store.js';
 import { target, parseDiary } from './obsidian.js';
 import { weather } from './weather.js';
 import { LINES, pick, mood } from './lines.js';
@@ -17,7 +17,7 @@ import * as plan from './plan.js';
 import * as rose from './rose.js';
 
 const S = () => st.S;
-let view = 'home', kind = KINDS[S().last.kind]?.start ? S().last.kind : Object.keys(KINDS).find(k => KINDS[k].start), cur = today(), lock = null, reached = false, settle;
+let drawn = '', view = 'home', kind = KINDS[S().last.kind]?.start ? S().last.kind : Object.keys(KINDS).find(k => KINDS[k].start), cur = today(), lock = null, reached = false, settle;
 
 function say(k, where = 'line') {
   const [f, text, p, once] = pick(...[k].flat());
@@ -26,7 +26,7 @@ function say(k, where = 'line') {
 function rest() { ch.pose(); ch.face(mood() === 'late' ? 'sleepy' : 'calm'); }
 // ホームの挨拶：時間帯のせりふに、月・天気・続いた日数のせりふを混ぜる
 function greeting() {
-  const d = today(), w = S().days[d]?.wx, m = moonText(d), k = mood(), out = [k], dark = k === 'night' || k === 'late';
+  const d = today(), real = realDay(), w = S().days[real]?.wx, m = moonText(real), k = mood(), out = [k], dark = k === 'night' || k === 'late';
   if (dark && m === '満月') out.push('full');
   if (dark && m === '新月') out.push('newmoon');
   if (w && /雨/.test(w.label)) out.push('rain');
@@ -34,7 +34,7 @@ function greeting() {
   if (w && w.max >= 30) out.push('hot');
   if (w && w.max != null && w.max <= 8) out.push('cold');
   if (streak(d) >= 3) out.push('streak');
-  const sp = run('special', d); if (sp.length && Math.random() < .6) return sp;
+  const sp = run('special', real); if (sp.length && Math.random() < .6) return sp;
   return [...out, ...sp, ...run('lines', d), ...mine()];
 }
 const mine = () => { LINES.mine = S().myLines.split('\n').map(t => t.trim()).filter(Boolean).map(t => ['normal', t]); return LINES.mine.length ? ['mine'] : []; };
@@ -46,7 +46,7 @@ function go(v) {
   for (const id of ['home', 'timer', 'plan', 'log', 'review', 'setup']) $(id).hidden = id !== v;
   for (const b of $('nav').children) b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   scrollTo(0, 0);
-  if (v === 'home') { ch.pose(); say(greeting()); home(); if (Object.values(S().days).some(x => x.wx)) autoWx(today()); }
+  if (v === 'home') { ch.pose(); say(greeting()); home(); if (Object.values(S().days).some(x => x.wx)) autoWx(realDay()); }
   if (v === 'log') { cur = today(); logView(); autoWx(cur); }
   if (v === 'plan') { plan.show(); plan.refresh(); }
   if (v === 'review') rv.show();
@@ -84,17 +84,19 @@ function recent(k) {
   $('recent').replaceChildren(...ts.map(t => button('', t, () => { $('title').value = t; })));
 }
 $('begin').onclick = e => { if (e.target === $('begin')) $('begin').close(); };
+// 0時から朝4時までは記録が前の日に入るので、「今日」の代わりに日にちで呼ぶ
+const dayName = (d, name) => realDay() === today() ? name : `${Number(d.slice(8))}日`;
 function summary(d) {
-  const x = S().days[d] || {}, days = [...Array(7)].map((_, i) => shift(d, i - 6)), ns = days.map(v => st.total(v)), top = Math.max(60, ...ns);
-  $('hDate').textContent = label(d); $('hTotal').textContent = hm(ns[6]);
-  $('hWx').textContent = x.wx ? `${x.wx.label}　${x.wx.max ?? '—'}° / ${x.wx.min ?? '—'}°` : '天気を取得';
+  const x = S().days[d] || {}, real = realDay(), wx = S().days[real]?.wx, days = [...Array(7)].map((_, i) => shift(d, i - 6)), ns = days.map(v => st.total(v)), top = Math.max(60, ...ns);
+  $('hDate').textContent = label(real); $('hDay').textContent = dayName(d, '今日'); $('hTotal').textContent = hm(ns[6]);
+  $('hWx').textContent = wx ? `${wx.label}　${wx.max ?? '—'}° / ${wx.min ?? '—'}°` : '天気を取得';
   $('hLife').textContent = [x.wake && `起床 ${x.wake}`, x.sleep && `就寝 ${x.sleep}`].filter(Boolean).join('　');
   $('week').replaceChildren(...days.map((v, i) => {
     const e = document.createElement('i'); e.style.setProperty('--v', ns[i] / top); e.dataset.d = '日月火水木金土'[new Date(`${v}T12:00`).getDay()]; return e;
   }));
   $('week').setAttribute('aria-label', `この7日間の合計 ${hm(ns.reduce((p, c) => p + c, 0))}`);
   const p = phase(Date.now()), run = streak(d);
-  $('hMoon').querySelector('path').setAttribute('d', moonPath(p)); $('hMoon').querySelector('span').textContent = moonText(d);
+  $('hMoon').querySelector('path').setAttribute('d', moonPath(p)); $('hMoon').querySelector('span').textContent = moonText(real);
   $('hStreak').textContent = nights(run);
 }
 const unsent = d => st.hasData(d) && target(d).fresh;
@@ -106,7 +108,7 @@ function chip(text, f, href) {
 function home() {
   const d = today(), x = S().days[d] || {}, h = new Date().getHours();
   summary(d); tiles(d); run('home', d, api);
-  LOOK.home?.(d, x.wx);
+  LOOK.home?.(realDay(), S().days[realDay()]?.wx); drawn = realDay();
   $('quick').replaceChildren();
   if (document.body.dataset.figure === 'none') chip('キャラクターを読み込む', () => go('setup'));
   const stamp = (key, line) => () => { st.day(d)[key] = st.clock(Date.now()); st.save(); home(); const [p] = say(line); ch.pose(p, 'nod'); };
@@ -114,7 +116,7 @@ function home() {
   if (!x.sleep && (h >= 21 || h < 4)) chip('もう寝る', stamp('sleep', 'sleep'));
   for (const c of run('chips', d, api)) chip(c.text, c.act);
   const y = shift(d, -1);
-  for (const [day, name] of [[y, '昨日の分を送る'], [d, '今日の分を送る']])
+  for (const [day, name] of [[y, `${dayName(y, '昨日')}の分を送る`], [d, `${dayName(d, '今日')}の分を送る`]])
     if (unsent(day) && (day === y || h >= 21 || h < 4)) chip(name, () => { sent(day); setTimeout(home, 800); }, target(day).url);
 }
 $('cheer').onclick = ch.uncheer;
@@ -236,7 +238,7 @@ async function getWx(d) {
   try { const w = await weather(d); st.day(d).wx = w; st.save(); if (view === 'home') home(); else if (view === 'log' && d === cur) refresh(); } catch (e) { show(e.message); }
 }
 $('wxBtn').onclick = () => getWx(cur);
-$('hWx').onclick = () => getWx(today());
+$('hWx').onclick = () => getWx(realDay());
 function autoWx(d) { const w = S().days[d]?.wx; if (!(w && Date.now() - w.at < 3 * 3600e3)) getWx(d); }
 function calendar() {
   const [y, m] = cur.split('-').map(Number), n = new Date(y, m, 0).getDate(), t = today(), out = [];
@@ -305,6 +307,7 @@ $('bkIn').onchange = async e => {
 /* ---- 起動 ---- */
 for (const b of $('nav').children) b.onclick = () => go(b.dataset.go);
 let seen = today();
+setInterval(() => { if (view === 'home' && drawn !== realDay() && !document.hidden) home(); }, 20000);   // 開いたまま0時を過ぎた時
 // ホーム画面アプリは閉じずに残り、更新しても古い画面のままになる。戻ってきた時に公開日時を見て、変わっていたら開き直す（入力の途中では開き直さない）
 const stamp0 = () => fetch('./', { method: 'HEAD', cache: 'no-store' }).then(r => r.ok ? r.headers.get('last-modified') : null).catch(() => null);
 let release = null; stamp0().then(t => { release = t; });

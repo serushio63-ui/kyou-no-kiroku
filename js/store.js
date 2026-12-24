@@ -18,6 +18,7 @@ const pad = n => String(n).padStart(2, '0');
 export const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const dayOf = t => ymd(new Date(t - 4 * 3600e3));
 export const today = () => dayOf(Date.now());
+export const realDay = () => ymd(new Date());   // 暦の上の今日。日付・天気・月・行事の表示だけに使い、記録には使わない
 export const shift = (day, n) => { const [y, m, d] = day.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); };
 export const clock = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 export const label = day => { const [y, m, d] = day.split('-').map(Number); return `${m}月${d}日（${'日月火水木金土'[new Date(y, m - 1, d).getDay()]}）`; };

@@ -54,7 +54,7 @@ body.paused #scene>span{filter:brightness(.72)}
 #hWx{display:block;margin:-6px -10px;padding:12px 10px;font-size:13px;line-height:1.3;text-align:left;text-shadow:inherit}
 #hMoon{display:flex;align-items:center;gap:7px}
 #hMoon svg{width:17px;height:17px;flex:none;filter:drop-shadow(0 0 4px rgb(255 240 190/.55))}#hMoon circle{fill:rgb(20 28 74/.9);stroke:#c5d8ff;stroke-width:.8;stroke-opacity:.6}#hMoon path{fill:#fff1c4}
-.sum{align-self:start;padding:0;text-align:right;font-size:13px;line-height:1.5;text-shadow:inherit}.sum>span{display:block}.sum b{margin-left:8px;font:700 19px/1.3 var(--serif);color:#fff}
+.sum{align-self:start;padding:0;text-align:right;font-size:13px;line-height:1.5;text-shadow:inherit}.sum>span{display:block}#hDay{font-style:normal}.sum b{margin-left:8px;font:700 19px/1.3 var(--serif);color:#fff}
 #hStreak{color:#ffe2a0;font:500 15px/1.5 var(--serif);letter-spacing:.12em}
 #week{display:grid;justify-content:end;grid-template-columns:repeat(7,12px);gap:4px;margin-top:4px}
 #week i{position:relative;height:36px;font:400 10px/1 sans-serif;font-style:normal}
