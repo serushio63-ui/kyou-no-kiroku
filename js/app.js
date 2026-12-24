@@ -333,12 +333,16 @@ rose.build($('rose').querySelector('svg'));
 rv.init(api); plan.init(api); $('toReview').onclick = () => go('review');
 setKind(kind); $('goal').value = S().last.goal || '0';
 // iOSのホーム画面アプリは、画面がステータスバーの分だけ短くなり、下に描けない帯が残ることがある。帯が下の余白を兼ねるので、余白を二重に取らない
-const strip = () => { const gap = matchMedia('(display-mode:standalone)').matches && innerHeight > innerWidth ? screen.height - innerHeight : 0; document.documentElement.classList.toggle('strip', gap > 20 && gap < 80); };
-strip(); addEventListener('resize', strip);
-// 向きを変える間、iOSは並べ替えた後の画面を回して見せる。途中の崩れた形を見せないよう、回り終わるまで中身を隠す
-let turning; matchMedia('(orientation:landscape)').addEventListener('change', () => {
-  const c = document.documentElement.classList; c.add('turning'); clearTimeout(turning); turning = setTimeout(() => c.remove('turning'), 420);
-});
+const strip = () => { const gap = (navigator.standalone || matchMedia('(display-mode:standalone)').matches) && innerHeight > innerWidth ? screen.height - innerHeight : 0; document.documentElement.classList.toggle('strip', gap > 20 && gap < 80); };
+// iOSのホーム画面アプリは、向きを変えた後に画面全体が上下にずれたまま戻らないことがある。大きさが落ち着くまで何度か測り直し、ずれを戻す。文字の入力中と拡大中は触らない
+const reframe = () => {
+  strip();
+  if (document.activeElement?.matches('input,textarea,select') || (window.visualViewport?.scale ?? 1) !== 1) return;
+  scrollTo(0, view === 'home' || view === 'timer' ? 0 : scrollY);
+};
+let reframing = []; const turned = () => { reframing.forEach(clearTimeout); reframing = [0, 60, 200, 500, 1000].map(t => setTimeout(reframe, t)); };
+strip(); addEventListener('resize', strip); addEventListener('pageshow', turned); addEventListener('orientationchange', turned); matchMedia('(orientation:landscape)').addEventListener('change', turned);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) turned(); });
 st.save(); sound.init(); movie.init(); await ch.load();
 S().running ? openTimer() : go('home');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
