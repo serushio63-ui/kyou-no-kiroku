@@ -10,6 +10,9 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | かすみのせりふ | `js/looks/kasumi-lines.js`（key は `js/lines.js` とそろえる） |
 | かすみの服装（季節の割り当て、選ぶ小窓、カットイン） | `js/looks/kasumi.js`。服の絵は着せ替えファイルの `outfits`（`id,name,faces,figure`。右の立ち絵はいつも全身で、`figure` を持つ制服と怪盗服だけ。左の顔は服装で変わる）、カットインは `cuts`（`start,goal,done`） |
 | BGMと声（場面、鳴らし方、設定） | `js/sound.js` の `BGM` と `VOICE`。音声ファイルは端末にだけ置く |
+| 作業中の動画 | `js/movie.js`。動画ファイルも端末にだけ置く |
+| 朝・昼・夕方の街の色（かすみ） | `css/kasumi.css` の `--sky`。時間の区切りは `js/looks/kasumi.js` の `home()` |
+| 横画面 | `css/style.css` と `css/kasumi.css` の末尾の `orientation:landscape` |
 | かすみの大きさ・位置・色 | `css/kasumi.css`（`style.css` の上に重なる） |
 | 数字・名前・色・日付（種類、仲の段階、季節、行事、保存先） | `js/config.js` |
 | 機能を足す・外す | `js/features/〇〇.js` を1つ作り、`js/features/index.js` に1行。差し込み口の説明も index.js の先頭にある |

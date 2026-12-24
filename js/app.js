@@ -12,6 +12,7 @@ import { BASE_KINDS, RECENT_TITLES } from './config.js';
 import { $, el, button, clock2 } from './ui.js';
 import { LOOK, LOOKS, wear } from './looks/index.js';
 import * as sound from './sound.js';
+import * as movie from './movie.js';
 import * as plan from './plan.js';
 import * as rose from './rose.js';
 
@@ -41,7 +42,7 @@ const running = () => ['run', S().running.kind];
 
 function go(v) {
   clearTimeout(settle);
-  view = v; document.body.dataset.view = v; ch.look(); sound.at(v);
+  view = v; document.body.dataset.view = v; ch.look(); sound.at(v); movie.at(v, S().running?.pausedAt);
   for (const id of ['home', 'timer', 'plan', 'log', 'review', 'setup']) $(id).hidden = id !== v;
   for (const b of $('nav').children) b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   scrollTo(0, 0);
@@ -143,7 +144,7 @@ function openTimer() {
   reached = !!r.goal && elapsed(r) >= r.goal * 60000;
   ch.pose(); say(r.pausedAt ? 'pause' : running(), 'tLine'); paused(); tick(); awake(!r.pausedAt);
 }
-function paused() { const p = !!S().running?.pausedAt; document.body.classList.toggle('paused', p); $('pause').textContent = p ? 'つづける' : 'ひと休み'; }
+function paused() { const p = !!S().running?.pausedAt; document.body.classList.toggle('paused', p); $('pause').textContent = p ? 'つづける' : 'ひと休み'; movie.at(view, p); }
 function tick() {
   const r = S().running; if (!r || view !== 'timer') return;
   const e = elapsed(r), s = Math.max(0, Math.floor(e / 1000)), two = n => String(n).padStart(2, '0');
@@ -304,7 +305,15 @@ $('bkIn').onchange = async e => {
 /* ---- 起動 ---- */
 for (const b of $('nav').children) b.onclick = () => go(b.dataset.go);
 let seen = today();
+// ホーム画面アプリは閉じずに残り、更新しても古い画面のままになる。戻ってきた時に公開日時を見て、変わっていたら開き直す（入力の途中では開き直さない）
+const stamp0 = () => fetch('./', { method: 'HEAD', cache: 'no-store' }).then(r => r.ok ? r.headers.get('last-modified') : null).catch(() => null);
+let release = null; stamp0().then(t => { release = t; });
+async function fresh() {
+  if (view !== 'home' && view !== 'timer') return; const t = await stamp0(); if (!release) { release = t; return; }
+  if (t && t !== release && !document.hidden && (view === 'home' || view === 'timer') && !document.querySelector('dialog[open]')) location.reload();
+}
 document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) fresh();
   if (document.hidden) return;
   if (view === 'timer') { tick(); awake(!S().running?.pausedAt); }
   else if (view === 'home') home();
@@ -323,6 +332,6 @@ setKind(kind); $('goal').value = S().last.goal || '0';
 // iOSのホーム画面アプリは、画面がステータスバーの分だけ短くなり、下に描けない帯が残ることがある。帯が下の余白を兼ねるので、余白を二重に取らない
 const strip = () => { const gap = matchMedia('(display-mode:standalone)').matches && innerHeight > innerWidth ? screen.height - innerHeight : 0; document.documentElement.classList.toggle('strip', gap > 20 && gap < 80); };
 strip(); addEventListener('resize', strip);
-st.save(); sound.init(); await ch.load();
+st.save(); sound.init(); movie.init(); await ch.load();
 S().running ? openTimer() : go('home');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

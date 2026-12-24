@@ -196,3 +196,17 @@ html.strip{--sab:0px}
 #sound h3{margin:16px 0 0;font:700 15px/1.5 var(--serif)}.sounds{list-style:none;margin:0;padding:0}.sounds li{display:flex;align-items:center;gap:2px;min-height:48px;border-bottom:1px solid var(--line)}.sounds span{flex:1;overflow:hidden}.sounds small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub);font-size:12px}
 .sounds .text{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 9px;margin:0;font-size:14px}.sounds .file input{position:absolute;opacity:0;width:1px;height:1px}
 .vol{display:flex;align-items:center;gap:14px;min-height:44px;font-size:14px}.vol input{flex:1;padding:0;height:44px;accent-color:var(--k)}
+/* 作業中の動画 */
+.movie{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}body[data-movie] #scene>span{display:none}
+body[data-view=timer][data-movie] #scene{opacity:1;visibility:visible;pointer-events:auto}
+/* 横画面（iPhoneを寝かせた時）：ホームは右に立ち姿、左に情報と操作。タイマーは左に時計、右に絵 */
+@media (orientation:landscape) and (max-height:500px){
+:root{--sl:max(14px,env(safe-area-inset-left,0px));--sr:max(14px,env(safe-area-inset-right,0px));--bar:calc(var(--sab) + 44px);--rose:min(66dvh,270px);--mid:44vw}
+#home,#timer{width:100vw}#nav{left:0;translate:none;width:100vw;padding-inline:var(--sl) var(--sr)}#nav button{min-height:44px}
+#home .top{padding:10px 0 0 var(--sl);max-width:none;width:56vw}
+#chara{top:auto;bottom:calc(var(--bar) - 30px);right:0;height:calc(100dvh - var(--bar) + 24px);max-height:none}
+.dock{left:var(--mid);translate:none;width:calc(100vw - var(--mid) - var(--sr));padding-bottom:calc(var(--bar) + 8px);background:none}#home .dock{left:var(--sl);width:calc(56vw - var(--sl))}
+#rose{left:calc(var(--sl) + (var(--mid) - var(--sl))/2);top:calc((100dvh - var(--rose))/2)}
+#scene{left:var(--mid);translate:none;width:calc(100vw - var(--mid));-webkit-mask:linear-gradient(90deg,transparent,#000 14%);mask:linear-gradient(90deg,transparent,#000 14%)}#scene>span{--h:max(100dvh,(100vw - var(--mid))/var(--ar,1));top:calc(20px - var(--h)*var(--fy,0))}
+#cheer{left:0;translate:none;width:100vw}#cheer img{object-fit:contain}
+}

@@ -16,6 +16,11 @@
 #bg{background-color:#0b0b0b;background-image:var(--stars);background-position:50% 100%}
 body[data-figure=none] #bg{background-image:linear-gradient(rgb(11 11 11/.78),rgb(11 11 11/.78)),var(--stars);background-size:auto,210px}
 #bg::after{background:linear-gradient(115deg,transparent 57%,var(--red) 57.2%,var(--red) 83%,transparent 83.2%),linear-gradient(transparent 55%,rgb(0 0 0/.75) 92%);opacity:1}
+/* 街の明るさ：朝・昼・夕方だけ、夜の街に光を重ねる（data-sky は looks/kasumi.js） */
+#bg::before{content:"";position:absolute;inset:0;mix-blend-mode:screen;background:var(--sky,none)}
+body[data-sky=dawn]{--sky:linear-gradient(#5f7f9c,#c89a86 48%,#8a7f86)}body[data-sky=day]{--sky:linear-gradient(#8fb0c4,#a9b9c0 55%,#8b979c)}body[data-sky=dusk]{--sky:linear-gradient(#4a2f55,#b4532f 50%,#6d2b1c)}
+body:is([data-sky=dawn],[data-sky=day],[data-sky=dusk]) :is(#hWx,#hMoon,#hLife:not(:empty)){background:linear-gradient(rgb(0 0 0/.78) 0 0) content-box}
+body:is([data-view=plan],[data-view=log],[data-view=review],[data-view=setup],[data-view=timer]) #bg::before,body[data-figure=none] #bg::before{content:none}
 body:is([data-view=plan],[data-view=log],[data-view=review],[data-view=setup]) #bg{filter:none}
 body:is([data-view=plan],[data-view=log],[data-view=review],[data-view=setup]) #bg::after{background:linear-gradient(rgb(11 11 11/.93),rgb(11 11 11/.93)),var(--stars)}
 #motes i{clip-path:circle(50%);box-shadow:none!important}
@@ -25,7 +30,7 @@ body:is([data-view=plan],[data-view=log],[data-view=review],[data-view=setup]) #
 #body{filter:none}#body img{inset:auto 0 0 auto;width:100%;height:100%;object-fit:contain;object-position:100% 100%}
 /* 立ち絵はいつも全身。wide：横に広い絵は、裾を操作の後ろへ流す */
 #chara{height:calc(100dvh - var(--sat) - var(--dock,200px) + 26px)}
-#chara.wide{top:auto;bottom:calc(var(--dock,200px) - 22px);height:min(66dvh,560px);max-width:none;right:calc((100vw - var(--w))/2 - 2px)}
+body.wide #chara{top:auto;bottom:calc(var(--dock,200px) - 22px);height:min(66dvh,560px);max-width:none;right:calc((100vw - var(--w))/2 - 2px)}
 #chara.tilt{--r:-2deg;--x:0}#chara.close{--s:1.06;--x:0}#chara:is(.back,.turn){--s:.95;--x:3%}
 .top{flex-direction:column;align-items:flex-start;gap:6px;padding:calc(var(--sat) + 10px) 0 0 12px;text-shadow:none;width:fit-content;max-width:56%}
 .top>div{display:flex;flex-direction:column;align-items:flex-start}
@@ -127,3 +132,25 @@ dialog{background:#0b0b0b;border:4px solid #fff;box-shadow:9px 9px 0 var(--red)}
 /* 背の低い端末 */
 @media (max-height:760px){#week,#hLife{display:none}#hud .date b{font-size:38px}#hud .date .d{font-size:50px}#hud .wxi{width:26px;height:26px;margin-bottom:18px}#hud .week{font-size:14px}#hud .when{font-size:12px;margin-top:2px}.tiles button{min-height:52px}.tiles .cutout{font-size:19px}.tiles[style*="--n: 4"] button{min-height:44px}.talk{min-height:98px}.bust{width:108px;height:108px}.bust:not([hidden])+.say{margin-left:70px}.say{min-height:80px}}
 @media (max-height:600px){#hMoon,#hStreak{display:none}.sum{margin-top:0;padding-block:4px}#line{font-size:13px;line-height:1.45}#hud{margin-bottom:4px}.tiles button,.tiles[style*="--n: 4"] button{min-height:46px;padding-block:3px}.tiles .cutout{font-size:16px}.tiles .jp.solo{font-size:15px}#hud .when{display:none}}
+.movie{inset:calc(var(--sat) + var(--rose) + 34px) 0 210px;height:auto;max-height:420px;bottom:210px;height:calc(100% - var(--sat) - var(--rose) - 244px);border:solid #fff;border-width:6px 0;clip-path:polygon(0 9%,100% 0,100% 90%,0 100%)}
+/* ---- 横画面：かすみを囲むように、種類を放射状に置く ---- */
+@media (orientation:landscape) and (max-height:500px){
+:root{--cx:calc(var(--sl) + 28vw);--tw:clamp(128px,20vw,176px)}
+#bg::after{background:radial-gradient(56vw 66dvh at 50vw 38dvh,transparent 99%,var(--red) 99.4%),linear-gradient(transparent 60%,rgb(0 0 0/.6))}
+#home .top{padding-top:4px;height:0;width:100%}.sum{position:absolute;top:10px;right:var(--sr);margin:0;padding:8px 16px 7px 20px}.sum::before{clip-path:polygon(4% 0,100% 7%,97% 100%,0 90%)}
+#hud .date b{font-size:36px}#hud .date .d{font-size:46px}#hMoon{display:none}
+#chara,body.wide #chara{left:var(--cx);right:auto;top:auto;bottom:calc(var(--bar) - 26px);height:calc(100dvh - var(--bar) + 14px);max-width:none;translate:-50% 0}
+#home .dock{left:0;width:100vw;height:100dvh;padding:0;display:block}
+.tiles,body .dock:has(#quick:empty) .tiles{position:absolute;inset:0;width:auto;max-width:none;display:block;pointer-events:none}
+.tiles button,.tiles[style*="--n: 4"] button{position:absolute;pointer-events:auto;width:var(--tw);min-height:54px;margin:0;padding:6px 30px 6px 12px;transform-origin:50% 50%}
+.tiles button:nth-child(odd){left:max(4px,calc(var(--cx) - var(--tw) - 34px))}.tiles button:nth-child(even){--p:polygon(20% 8%,100% 0,100% 92%,24% 100%,0 44%);left:calc(var(--cx) + 34px);padding:6px 8px 6px 42px}
+.tiles button:nth-child(1){top:36%;rotate:9deg}.tiles button:nth-child(3){top:57%;rotate:-5deg}.tiles button:nth-child(2){top:18%;rotate:-9deg}.tiles button:nth-child(4){top:37%;rotate:5deg}
+.tiles .cutout{font-size:20px}.tiles .jp.solo{font-size:16px}.tiles .goal{inset:auto 26% 3px 0}.tiles button:nth-child(even) .goal{inset:auto 0 5px 25%}
+#home .talk{position:absolute;right:calc(var(--sr) - 6px);bottom:calc(var(--bar) + 4px);width:calc(100vw - var(--mid) - var(--sr) + 6px)}
+#quick{position:absolute;right:var(--sr);bottom:calc(var(--bar) + 112px);max-width:calc(100vw - var(--cx) - var(--tw) - 74px - var(--sr));padding:0}#quick>:first-child{margin-left:auto}#scene{-webkit-mask:none;mask:none}body.wide .tiles button:nth-child(even){left:calc(var(--cx) + 66px)}body.wide .tiles button:nth-child(2){top:22%}body.wide .tiles button:nth-child(4){top:40%}
+body[data-view=timer] #bg::after{background:repeating-conic-gradient(from 4deg at calc(var(--sl) + (var(--mid) - var(--sl))/2) 50%,#e60012 0 9deg,#b4000e 9deg 18deg)}
+#timer .dock{gap:8px;padding-bottom:calc(var(--sab) + 10px)}#timer .say{min-height:76px;padding-top:20px}#timer .talk{min-height:84px}
+#scene>span.cutin,.movie{top:10px;bottom:calc(var(--sab) + 156px);height:auto;max-height:none}.movie{height:calc(100dvh - var(--sab) - 166px)}
+#cheer img{inset:4% auto auto 28%;height:104%;translate:-50% 0}#cheer .big{inset:auto var(--sr) 42% 40%}#cheerText{left:44%!important;right:var(--sr)!important;bottom:calc(var(--sab) + 24px)!important}
+#wear{width:min(94vw,680px);max-height:94dvh;padding:12px 16px}#wList{grid-template-columns:repeat(6,1fr)}#wear .seg{margin-bottom:6px}#wear .cap{display:none}#wear .primary{min-height:44px;margin-top:8px}
+}

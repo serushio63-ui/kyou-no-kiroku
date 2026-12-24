@@ -11,7 +11,7 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } cat
 /* ---- 置き場所：`見た目/bgm-home` のような名前で [{ name, type, buf }] ---- */
 const files = {}, slot = k => `${LOOK.id}/${k}`;
 const db = () => new Promise((ok, ng) => { const r = indexedDB.open('kiroku-sound', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); });
-const tx = async (mode, f) => { const d = await db(); return new Promise((ok, ng) => { const t = d.transaction('s', mode), r = f(t.objectStore('s')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); ng(t.error); }; }); };
+export const tx = async (mode, f) => { const d = await db(); return new Promise((ok, ng) => { const t = d.transaction('s', mode), r = f(t.objectStore('s')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); ng(t.error); }; }); };
 const has = k => files[k]?.length;
 
 /* ---- 鳴らす。iOSは最初に画面へ触れるまで音を出せない ---- */

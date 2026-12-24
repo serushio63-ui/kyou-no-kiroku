@@ -62,7 +62,7 @@ const art = {
   wear() {
     if (!pack) return art.face(now);
     const f = fig() === 'thief' ? thief().figure : pack.figure, box = $('chara'), a = new Image(), [w, h] = f.size; a.alt = ''; a.className = 'base'; a.src = f.src;
-    box.style.aspectRatio = `${w}/${h}`; box.classList.toggle('wide', w / h > .6); $('body').replaceChildren(a); $('cheerImg').src = f.src; art.face(now);
+    box.style.aspectRatio = `${w}/${h}`; document.body.classList.toggle('wide', w / h > .6); $('body').replaceChildren(a); $('cheerImg').src = f.src; art.face(now);
   },
   face(name) { now = name; if (!bust) return; bust.hidden = !pack; if (pack) bust.src = pic(outfit().faces, name); },
   // カットイン：始めた時 start、めやすの時間 goal、記録できた時 done（着せ替えファイルの cuts）
@@ -94,6 +94,7 @@ export default {
     const [, m, n] = d.split('-').map(Number), v = new Date(`${d}T12:00`).getDay(), h = new Date().getHours();
     const time = h < 4 ? '深夜' : h < 9 ? '朝' : h < 12 ? '午前' : h < 16 ? '昼間' : h < 19 ? (v % 6 ? '放課後' : '夕方') : '夜', date = el('div', 'date');
     date.append(el('b', '', m), el('i', '', '/'), el('b', 'd', n)); if (wx) date.append(icon(wx.label));
+    document.body.dataset.sky = h < 4 || h >= 19 ? 'night' : h < 9 ? 'dawn' : h < 16 ? 'day' : 'dusk';
     $('hud').replaceChildren(date, cutout(WEEK[v], v === 0 ? 'week red' : v === 6 ? 'week blue' : 'week'), el('span', 'when', time));
     for (const b of $('kinds').children) { const t = b.firstChild, e = EN[b.dataset.k], jp = el('span', 'jp', t.textContent); t.replaceWith(...(e?.[0] === t.textContent ? [cutout(e[1]), jp] : [Object.assign(jp, { className: 'jp solo' })])); }
   },
