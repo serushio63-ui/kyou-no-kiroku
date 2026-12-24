@@ -142,6 +142,14 @@
     </ol>
     <p class="msg">「全員」にしても、合言葉を知らなければ予定は読めません。URLとスクリプトは人に見せないでください。</p>
   </details>
+  <details><summary>ニュースを出すには（前からつないでいる場合）</summary>
+    <ol class="steps">
+      <li>下の「スクリプトをコピー」を押し、<a href="https://script.google.com/home" target="_blank" rel="noopener">script.google.com</a> で前に作ったプロジェクトを開いて、中身を全部貼り替えて保存する。</li>
+      <li>上の関数の欄が「doPost」なのを見て「実行」を押し、外部への接続を承認する。その後に赤いエラーが出るのは正常です。</li>
+      <li>「デプロイ」→「デプロイを管理」→ 鉛筆 → バージョンを「新バージョン」にして「デプロイ」。URLは変わりません。</li>
+      <li>この画面に戻り、「つなぐ」を押す。</li>
+    </ol>
+  </details>
   <button id="gCopy" class="ghost wide" type="button">スクリプトをコピー</button>
   <label class="block">ウェブアプリのURL<input id="gUrl" type="url" autocomplete="off" placeholder="https://script.google.com/…/exec"></label>
   <div class="two"><button id="gOn" class="ghost" type="button">つなぐ</button><button id="gOff" class="text" type="button">連携をやめる</button></div>

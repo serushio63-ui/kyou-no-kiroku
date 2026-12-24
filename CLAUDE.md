@@ -17,6 +17,7 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | 数字・名前・色・日付（種類、仲の段階、季節、行事、保存先） | `js/config.js` |
 | 機能を足す・外す | `js/features/〇〇.js` を1つ作り、`js/features/index.js` に1行。差し込み口の説明も index.js の先頭にある |
 | ある機能の中身 | `js/features/` の同じ名前のファイル |
+| ニュース（取得元、除く言葉、本数、速さ） | `js/config.js` の `NEWS`。選び方は `js/news.js`、帯と一覧は `js/features/news.js`。取ってくるのは `js/gcal.js` のスクリプト（取得元を変えるだけなら貼り直しは要らない） |
 | ふりかえりの集計・グラフ | `js/review.js` |
 | Obsidianに書く日々の中身、上書き・追記 | `js/obsidian.js` |
 | 予定とやること（画面と小窓） | `js/plan.js`。ホームに出す分は `js/features/plan.js` |

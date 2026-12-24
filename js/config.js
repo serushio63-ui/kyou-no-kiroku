@@ -39,5 +39,19 @@ export const WINDOW = { dayFull: 120, petalMin: 120 };   // バラ窓：1日の�
 export const BACKUP = { days: 30, sessions: 10 };        // これだけ日が空き、記録がたまったら書き出しを促す
 // 予定：何日先まで見せるか／何日前まで控えるか／Googleから取り直す間隔（分）／待つ秒数／終わったことの表示数
 export const PLAN = { ahead: 30, back: 7, fresh: 10, timeout: 25, doneShown: 20 };
+// ニュース：取得元 [分野, 出どころ, RSS]。分野ごとに1本ずつ順に選ぶので、並びが流れる順になる。芸能とスポーツは取りに行かない
+// fresh=取り直す間隔（分）、max=本数、old=これより古い記事は出さない（時間）、keep=取れない時に前の控えを見せる長さ（時間）、speed=流れる速さ（1秒に何px）
+// block=見出しにあれば出さない言葉（一般のニュースに混ざる芸能の話題など）
+export const NEWS = {
+  fresh: 60, max: 10, old: 36, keep: 12, speed: 45,
+  feeds: [
+    ['政治', 'NHK', 'https://news.web.nhk/n-data/conf/na/rss/cat4.xml'],
+    ['国際', 'NHK', 'https://news.web.nhk/n-data/conf/na/rss/cat6.xml'], ['国際', 'Yahoo!ニュース', 'https://news.yahoo.co.jp/rss/topics/world.xml'],
+    ['経済', 'NHK', 'https://news.web.nhk/n-data/conf/na/rss/cat5.xml'], ['経済', 'Yahoo!ニュース', 'https://news.yahoo.co.jp/rss/topics/business.xml'],
+    ['社会', 'NHK', 'https://news.web.nhk/n-data/conf/na/rss/cat1.xml'], ['社会', 'Yahoo!ニュース', 'https://news.yahoo.co.jp/rss/topics/domestic.xml'],
+    ['科学', 'NHK', 'https://news.web.nhk/n-data/conf/na/rss/cat3.xml'], ['科学', 'Yahoo!ニュース', 'https://news.yahoo.co.jp/rss/topics/science.xml'],
+  ],
+  block: ['芸能', '俳優', '女優', '声優', 'アイドル', 'タレント', '芸人', 'お笑い', '歌手', 'グラビア', 'ジャニーズ', 'YouTuber', 'ユーチューバー', 'インフルエンサー', '楽曲', '写真集', '熱愛', '不倫', '真剣交際', '交際宣言', '破局', '紅白', 'M-1', 'ドラマ', 'バラエティ', 'わいせつ', '盗撮', '風俗', '動静'],
+};
 export const REVIEW_PATH = 'diary/review/{Y}/{P}.md';     // ふりかえりの保存先。{Y}=年、{P}=期間
 export const RECENT_TITLES = 6;                           // はじめる窓に出す、最近の題名の数

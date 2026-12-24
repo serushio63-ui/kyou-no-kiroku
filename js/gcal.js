@@ -16,6 +16,7 @@ function doPost(e) {
   const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
   const q = JSON.parse(e.postData.contents);
   if (q.key !== KEY) return out({ error: 'key' });
+  if (q.do === 'news') return out({ ok: true, feeds: q.urls.slice(0, 20).map(u => { try { const r = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); return r.getResponseCode() === 200 ? r.getContentText('UTF-8') : ''; } catch (x) { return ''; } }) });
   const main = CalendarApp.getDefaultCalendar(), tz = main.getTimeZone(), my = Session.getScriptTimeZone();
   const at = (d, t) => Utilities.parseDate(d + ' ' + t, tz, 'yyyy-MM-dd HH:mm');
   const day = d => { const v = d.split('-').map(Number); return new Date(v[0], v[1] - 1, v[2]); };
@@ -66,6 +67,8 @@ export function sync(url = G.url) {
 // 前に取ってから時間がたっていれば取り直す。失敗しても、前の控えを見せ続ける
 export const auto = async () => connected() && !busy && Date.now() - Math.max(G.at, tried) > PLAN.fresh * 60e3 ? sync().catch(() => false) : false;
 export const add = e => call({ do: 'add', id: e.id, title: e.title, ...span(e) });
+// ニュースのもとを取ってきてもらう（選ぶのは news.js）。ニュースを足す前のスクリプトには、この窓口が無い
+export const feeds = async urls => { const o = await call({ do: 'news', urls }); if (!Array.isArray(o.feeds)) throw Error('スクリプトが古い形です。'); return o.feeds.map(x => String(x ?? '')); };
 export function disconnect() { Object.assign(G, { url: '', key: '', at: 0, events: [] }); try { localStorage.removeItem(K); } catch {} }
 
 // 終わりの時刻が無ければ1時間、始まりより前なら次の日とみなす

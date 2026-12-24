@@ -4,6 +4,7 @@ import { PLAN } from './config.js';
 import { pick } from './lines.js';
 import { $, el, button, md } from './ui.js';
 import * as g from './gcal.js';
+import { sync as syncNews } from './news.js';
 import { voice } from './sound.js';
 let api = {}, edit = null;   // edit = 小窓で開いているもの { type:'task'|'event', id }
 const id = () => crypto.randomUUID?.() || String(Date.now() + Math.random());
@@ -125,7 +126,7 @@ export function init(a) {
   $('gOn').onclick = async () => {
     const u = $('gUrl').value.trim(); if (!g.goodUrl(u)) { $('gMsg').textContent = 'https://script.google.com/ で始まり、/exec で終わるURLを貼ってください。'; return; }
     if (!g.G.key) { $('gMsg').textContent = '先に「スクリプトをコピー」から進めてください。'; return; }
-    $('gMsg').textContent = 'つないでいます…'; try { await g.sync(u); $('gMsg').textContent = `つながりました。${g.G.events.length}件の予定を受け取りました。`; } catch (e) { $('gMsg').textContent = e.message; }
+    $('gMsg').textContent = 'つないでいます…'; try { await g.sync(u); $('gMsg').textContent = `つながりました。${g.G.events.length}件の予定を受け取りました。`; const m = $('gMsg').textContent, now = () => $('gMsg').textContent === m; syncNews().then(() => { if (now()) $('gMsg').textContent = `${m}ニュースも届いています。`; }, () => { if (now()) $('gMsg').textContent = `${m}ニュースはまだ受け取れません。「ニュースを出すには」を見てください。`; }); } catch (e) { $('gMsg').textContent = e.message; }
   };
   $('gOff').onclick = () => { if (!confirm('連携をやめますか？ Googleカレンダーの予定は消えません。')) return; g.disconnect(); $('gUrl').value = ''; $('gMsg').textContent = '連携をやめました。Google側のスクリプトも、使わなければ削除してください。'; };
 }
