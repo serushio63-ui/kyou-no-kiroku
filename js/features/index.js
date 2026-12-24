@@ -8,6 +8,7 @@
 //   review(o, api)  ふりかえりの下に足す要素。o = { days, unit, today }
 //   write(d, api)   きろくの日記欄の上に足す要素
 //   log(d, api)     きろくの日記欄の下に足す要素
+//   leave()     別の画面へ移る時
 //   noted(d)    その日の日記が変わった時（1文字ごとに呼ばれるので軽く）
 //   done(before, after)  記録した直後のひと言。before/after は合計の分数
 // api = { go, start(kind, title, goal), openDay(d), redraw(), note(d, text) 日記を入れ替える, told(d, key, text) 終わったことを伝える }

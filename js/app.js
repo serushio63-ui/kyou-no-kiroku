@@ -42,7 +42,7 @@ const mine = () => { LINES.mine = S().myLines.split('\n').map(t => t.trim()).fil
 const running = () => ['run', S().running.kind];
 
 function go(v) {
-  clearTimeout(settle);
+  clearTimeout(settle); run('leave');
   view = v; document.body.dataset.view = v; ch.look(); sound.at(v); movie.at(v, S().running?.pausedAt);
   for (const id of ['home', 'timer', 'plan', 'log', 'review', 'setup']) $(id).hidden = id !== v;
   for (const b of $('nav').children) b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');

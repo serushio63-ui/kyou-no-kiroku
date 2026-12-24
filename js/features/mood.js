@@ -17,8 +17,8 @@ export function moodRow(d, api, pressed) {
   box.show(); return box;
 }
 
-let group = '人';
 export function tagPicker(d, api) {
+  let group = Object.keys(TAGS.groups)[0];
   const box = el('div', 'tagpick'), seg = el('div', 'seg'), list = el('div', 'choice'), row = el('div', 'fields'), inp = el('input'), msg = el('p', 'msg'), used = usedTags();
   const has = () => parse(noteOf(d)).tags.filter(t => t !== '日記'), put = tags => { api.note(d, setTags(noteOf(d), tags)); box.show(); };
   const full = t => group === '内容' || groupOf(t) !== '内容' ? t : `${group}/${t}`;
@@ -39,7 +39,9 @@ export function tagPicker(d, api) {
 let live = null;   // きろくに出ているもの { d, row, tags, sum }
 export default {
   id: 'mood', name: '気分とタグ', note: '日記に付ける気分と、会った人・行った場所を、押して選ぶ',
+  leave() { live?.tags?.flush(); live = null; },   // 打ちかけのタグを、画面を移る前に付ける
   write(d, api) {
+    this.leave();
     const box = el('div', 'moodbox'), row = moodRow(d, api), det = el('details'), sum = el('summary'); live = { d, row, sum, tags: null };
     const mine = live; det.ontoggle = () => { if (det.open && !mine.tags) det.append(mine.tags = tagPicker(d, api)); };
     det.append(sum); box.append(el('p', 'cap', '気分（5がいちばん良い）'), row, det); this.noted(d); return box;

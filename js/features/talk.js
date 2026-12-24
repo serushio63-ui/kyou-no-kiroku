@@ -74,7 +74,7 @@ function preview(main) {
 function finish() {
   const text = build(o.a, o.base), now = body(), note = S.days[d]?.note || '';
   if (!text && (now || !note)) { $('tkMsg').textContent = 'まだ何も書かれていません。'; return; }
-  if (text !== now) { keep(d, note); if (!api.note(d, setBody(note, text))) { S.days[d].note = note; $('tkMsg').textContent = '保存できませんでした。端末の空き容量を確かめてください。書いた文は、この画面に残っています。'; return; } }
+  if (text !== now) { keep(d, note); if (!api.note(d, setBody(note, text))) { api.note(d, note); $('tkMsg').textContent = '保存できませんでした。端末の空き容量を確かめてください。書いた文は、この画面に残っています。'; return; } }
   drop(d); o = null; box.close(); api.told(d, d === today() ? 'talkDone' : '', '日記に入れました。');
 }
 export function open(day, a) {

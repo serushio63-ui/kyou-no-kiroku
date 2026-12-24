@@ -5,15 +5,18 @@ import { NOTE_LOG } from './config.js';
 
 /* ---- 頭（気分・タグ）と本文 ---- */
 // 気分・タグは行の頭にある時だけ読む（文の途中の「値札のタグ：」などは、ただの文）
-const MOOD = /^[\s\-*#]*(?:今日の)?気分[^\S\n]*[:：][^\S\n]*([1-5])(?!\d)/, TAGS = /^([\s\-*#]*)タグ[^\S\n]*[:：][^\S\n]*(.*)$/, LABEL = /^[\s\-*#]*(?:(?:今日の)?気分|タグ)[^\S\n]*[:：]/;
-const PAIR = /^([\s\-*#]*(?:(?:今日の)?気分|タグ)[^\S\n]*[:：].*?)\s+((?:気分|タグ)[^\S\n]*[:：].*)$/;   // 1行に両方
+// 前に付いてよいのは、記号・番号・絵文字と「今日の」「本日の」だけ
+const PRE = '^((?:[\\s*#>・＊【「\\d.)-]|\\p{Extended_Pictographic}|\\uFE0F)*(?:今日の|本日の)?)', re = t => new RegExp(PRE + t, 'u');
+const MOOD = re('気分[^\\S\\n]*[:：][^\\S\\n]*([1-5])(?!\\d)'), TAGS = re('タグ[^\\S\\n]*[:：][^\\S\\n]*(.*)$'), LABEL = re('(?:気分|タグ)[^\\S\\n]*[:：]');
+const PAIR = /^(.*?(?:気分|タグ)[^\S\n]*[:：].*?)[\s、,/｜|]+((?:気分|タグ)[^\S\n]*[:：].*)$/;   // 1行に両方
 // 前後の空の行だけを落とす（段落の頭の字下げは残す）
 export const tidy = t => String(t ?? '').replace(/^(?:[^\S\n]*\n)+/, '').trimEnd().replace(/^[ \t]+(?=\S)/, '');
 // Claudeの答えを囲む ``` を外す。日記の中で使った ``` は触らない
 function unwrap(t) {
-  const l = t.split('\n'), fence = x => /^\s*```[a-z]*\s*$/i.test(x || ''), head = x => LABEL.test(x || '') || /^(---|#{1,2}\s)/.test(x || '');
-  if (fence(l[0]) && head(l[1]) && (LABEL.test(l[1]) || fence(l.at(-1)))) l.shift();
-  if (head(l[0]) && l.length > 1 && fence(l.at(-1)) && l.filter(x => /^\s*```/.test(x)).length % 2) l.pop();
+  const l = t.split('\n'), fence = x => /^\s*```[a-z]*\s*$/i.test(x || ''), n = () => l.filter(x => /^\s*```/.test(x)).length; if (!fence(l[0])) return t;
+  const top = l.slice(1).find(x => x.trim()) || '', whole = n() === 2 && fence(l.at(-1)) && /^(---|#{1,2}\s)/.test(top);
+  if (!LABEL.test(top) && !whole) return t;
+  l.shift(); if (fence(l.at(-1)) && n() % 2) l.pop();
   return tidy(l.join('\n'));
 }
 export const cleanTag = t => String(t).trim().replace(/^#+/, '').replace(/[,、，#]+/g, '').trim().replace(/\s+/g, '_').replace(/^\/+|\/+$/g, '');
@@ -30,11 +33,11 @@ export function split(raw) {
 }
 export function parse(raw) {
   const { labels, body } = split(raw), m = labels.map(l => l.match(MOOD)).find(Boolean), g = labels.map(l => l.match(TAGS)).find(Boolean);
-  return { mood: m ? Number(m[1]) : '', tags: g ? cut(g[2]) : [], body };
+  return { mood: m ? Number(m[2]) : '', tags: g ? cut(g[2]) : [], body };
 }
 function join(labels, body) {
   if (!labels.length) return split(body).body === body ? body : `---\n${body}`;
-  const only = parse(`${labels.join('\n')}\n---\n`); if (!body && !only.mood && only.tags.every(t => t === '日記')) return '';
+  if (!body && labels.every(l => TAGS.test(l) && cut(l.match(TAGS)[2]).every(t => t === '日記'))) return '';
   return `${labels.join('\n')}\n---\n${body}`;
 }
 export function setMood(note, n) {
@@ -57,9 +60,10 @@ export const unbullet = l => l.replace(/^(?:[-*](?:\s+|$)|・\s*)/, '');
 const bullet = l => /^(\s+[-*]|[-*]|\d+\.)\s/.test(l) ? l : `- ${l.trim()}`;
 // 見出しごとに分ける。raw=元の文のまま、a=答えの欄に出す形、rest=知らない見出しから下（最後にそのまま付ける）
 export function answers(body) {
-  const raw = { day: [], best: [], learn: [], next: [], rest: [] }, a = {}; let at = 'day';
+  const raw = { day: [], best: [], learn: [], next: [], rest: [] }, a = {}; let at = 'day', code = false;
   for (const l of String(body || '').split('\n')) {
-    const h = l.match(/^##(?!#)\s*(.+?)\s*$/); if (!h) { raw[at].push(l); continue; }
+    if (/^\s*```/.test(l)) code = !code;
+    const h = !code && l.match(/^##(?!#)\s*(.+?)\s*$/); if (!h) { raw[at].push(l); continue; }
     const p = PARTS.find(([, name]) => name === h[1]); at = p ? p[0] : 'rest'; if (!p) raw.rest.push(l); else if (raw[at].length) raw[at].push('');
   }
   for (const k in raw) raw[k] = tidy(raw[k].join('\n'));

@@ -33,11 +33,11 @@ export function markdown(d) {
 // 追記用：前に送った中身に無い行だけを取り出す。見出しは、下に新しい行がある時だけ付ける
 export function added(old, now) {
   const read = t => { const m = t.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/), h = m ? m[1] : '', mood = h.match(/^mood: (.+)$/m), tags = [...h.matchAll(/^  - "(.*)"$/gm)].map(x => x[1]); return [...(mood ? [`- 気分：${mood[1]}`] : []), ...(tags.length ? [`- タグ：${tags.join('、')}`] : []), ...(m ? m[2] : t).split('\n')]; };
-  const had = new Map(); for (const l of read(old)) had.set(l, (had.get(l) || 0) + 1);
+  const had = new Map(), key = l => l.replace(/^\s*　\s*/, ''); for (const l of read(old)) had.set(key(l), (had.get(key(l)) || 0) + 1);   // 段落の頭の字下げの違いは、新しい行とみなさない
   const out = []; let head = '', gap = false;
   for (const l of read(now)) {
     if (!l.trim()) { gap = true; continue; }
-    const n = had.get(l) || 0; if (n) had.set(l, n - 1);
+    const n = had.get(key(l)) || 0; if (n) had.set(key(l), n - 1);
     if (/^#{1,6}\s/.test(l)) { head = n ? `#${l}`.replace(/^#{7}/, '######') : l; if (!n) { out.push('', l); head = ''; } gap = false; continue; }
     if (n) { gap = false; continue; }
     if (head) { out.push('', head); head = ''; } else if (gap && out.length) out.push('');
