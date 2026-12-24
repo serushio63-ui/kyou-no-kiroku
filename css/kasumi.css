@@ -23,6 +23,10 @@ body:is([data-view=plan],[data-view=log],[data-view=review],[data-view=setup]) #
 /* ---- ホーム：左に日付と操作、右に立ち姿、下に会話の窓 ---- */
 #chara{right:calc((100vw - var(--w))/2 - 14px);top:calc(var(--sat) + 8px);height:calc(100dvh - var(--sat) - var(--dock,200px) + 34px);max-height:none;max-width:74vw;object-fit:contain;transform-origin:60% 100%;transform:translateX(var(--x,0)) rotate(var(--r,0deg)) scale(var(--s,1));-webkit-mask:none;mask:none}
 #body{filter:none}#body img{inset:auto 0 0 auto;width:100%;height:100%;object-fit:contain;object-position:100% 100%}
+/* 全身：足先まで見せる。アップ：胸から上を大きく。wide：横に広い絵は、裾を操作の後ろへ流す */
+#chara:not(.up){--in:calc(var(--sat) + 8px);height:calc(100dvh - var(--sat) - var(--dock,200px) + 26px)}
+#chara.up{top:auto;bottom:calc(var(--dock,200px) + 36px);height:auto;width:min(82vw,320px,45dvh);max-width:none;right:calc((100vw - var(--w))/2 - 26px)}
+#chara.wide{top:auto;bottom:calc(var(--dock,200px) - 22px);height:min(66dvh,560px);max-width:none;right:calc((100vw - var(--w))/2 - 2px)}
 #chara.tilt{--r:-2deg;--x:0}#chara.close{--s:1.06;--x:0}#chara:is(.back,.turn){--s:.95;--x:3%}
 .top{flex-direction:column;align-items:flex-start;gap:6px;padding:calc(var(--sat) + 10px) 0 0 12px;text-shadow:none;width:fit-content;max-width:56%}
 .top>div{display:flex;flex-direction:column;align-items:flex-start}
@@ -52,6 +56,12 @@ body:is([data-view=plan],[data-view=log],[data-view=review],[data-view=setup]) #
 .tiles b{font:400 16px/1.1 var(--num);color:#fff;justify-self:start}.tiles .jp.solo+b{grid-column:1/3}
 .tiles .goal{inset:auto 26% 3px 0;height:4px;background:linear-gradient(90deg,#ffd23f calc(var(--g)*100%),rgb(255 255 255/.3) 0)}
 .tiles button:active{background:none;translate:10px 0}.tiles button:active::after{background:#333}
+/* アップの時は、顔に掛からないよう横一列にして下げる */
+body.up .tiles{width:100%;max-width:none;grid-template-columns:repeat(var(--n,3),1fr)!important;bottom:calc(100% + 4px);padding:0 4px}
+body.up .tiles button,body.up .tiles[style*="--n: 4"] button{--p:polygon(6% 0,100% 7%,93% 100%,0 91%);rotate:0deg;min-height:62px;margin:0;padding:6px 4px 8px 13px}body.up .tiles button::before{inset:4px -3px -4px 3px}
+body.up .tiles .cutout{font-size:clamp(14px,5vw,20px)}body.up .tiles .jp.solo{font-size:15px}body.up .tiles .goal{inset:auto 12% 5px 6%}
+body.up .tiles[style*="--n: 4"] .cutout{font-size:clamp(12px,3.9vw,16px)}body.up .tiles[style*="--n: 4"] b{font-size:14px}body.up .tiles[style*="--n: 4"] button{padding-left:9px;column-gap:5px}
+body .dock:has(#quick:empty) .tiles{bottom:calc(100% + 20px)}   /* 名札に掛からないように */
 /* 会話の窓 */
 .talk{position:relative;min-height:112px;display:flex;align-items:flex-end}
 .bust{position:absolute;z-index:1;left:0;bottom:4px;width:126px;height:126px;object-fit:cover;clip-path:polygon(0 9%,88% 0,100% 84%,72% 100%,0 100%)}
@@ -59,7 +69,7 @@ body:is([data-view=plan],[data-view=log],[data-view=review],[data-view=setup]) #
 .bust:not([hidden])+.say{margin-left:84px;padding-left:50px}
 .say::before,.say::after{content:"";position:absolute;z-index:-1;inset:0;background:#fff;clip-path:polygon(3% 14%,99% 0,100% 94%,0 100%)}
 .say::after{inset:4px 4px 5px 5px;background:#000}
-.tag{position:absolute;top:-6px;left:26px;padding:4px 18px 4px 12px;background:#fff;color:#000;font:400 14px/1.3 var(--cut);rotate:-5deg;clip-path:polygon(0 14%,100% 0,92% 100%,3% 92%)}.bust:not([hidden])+.say .tag{left:40px}
+.tag{position:absolute;top:-6px;left:26px;padding:4px 18px 4px 12px;z-index:2;background:#fff;color:#000;font:400 14px/1.3 var(--cut);rotate:-5deg;clip-path:polygon(0 14%,100% 0,92% 100%,3% 92%)}.bust:not([hidden])+.say .tag{left:40px}
 .line{font:700 14.5px/1.6 var(--serif);text-shadow:none}#timer .line{text-align:left}
 
 /* ---- タイマー ---- */
@@ -78,6 +88,21 @@ body[data-view=timer] #bg::after{background:radial-gradient(circle at 50% 26%,tr
 #cheer::after{inset:auto 0 0;height:36%;background:#000;clip-path:polygon(0 24%,100% 0,100% 100%,0 100%)}
 #cheer .big{inset:auto 0 calc(var(--sab) + 25%) 0;justify-content:center;font-size:clamp(25px,8vw,33px);color:#ffd23f;rotate:-6deg;text-shadow:none;filter:drop-shadow(2px 0 #000) drop-shadow(-2px 0 #000) drop-shadow(0 3px #000) drop-shadow(0 -2px #000)}#cheer .big .c1{background:#ffd23f}
 #cheer .big i{position:static;font-style:normal}#cheerText{bottom:calc(var(--sab) + 60px)!important;font:700 18px/1.7 var(--serif)!important;text-shadow:none!important;color:#fff}
+
+#cheer.up img{top:auto;bottom:25%;height:62%}
+/* カットイン：始めた時は目元の帯、めやすと記録の時は一枚絵 */
+#flash{position:fixed;z-index:60;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none;background:rgb(0 0 0/.55);animation:dim 1.05s both}
+#flash img{display:block;width:138%;max-width:900px;justify-self:center;animation:slash 1.05s cubic-bezier(.2,.9,.2,1) both}
+#flash:not(.start){animation-duration:1.7s}#flash:not(.start) img{width:116%;max-width:640px;border:solid #fff;border-width:7px 0;clip-path:polygon(0 7%,100% 0,100% 93%,0 100%);animation-duration:1.7s}#flash.done{background:#e60012}#flash.done img{width:104%}
+@keyframes slash{0%{transform:translateX(105%)}20%{transform:none}78%{transform:translateX(-2%)}100%{transform:translateX(-112%)}}@keyframes dim{0%,100%{opacity:0}12%,86%{opacity:1}}
+
+/* ---- 服装を選ぶ小窓 ---- */
+#wear{width:min(94vw,440px);max-height:88dvh;padding:18px 16px}#wear[open]{display:flex;flex-direction:column}#wear .primary{flex:none;margin:12px 0 4px}#wear .seg{margin:0 0 12px;flex:none}#wear [hidden]{display:none}
+#wList{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow-y:auto;overscroll-behavior:contain;padding:2px}
+#wList button{display:flex;flex-direction:column;padding:0;background:#000;border:2px solid rgb(255 255 255/.4);color:#fff}#wList img{width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 0;background:#0d0d0d}
+#wList span{display:grid;place-items:center;flex:1;min-height:38px;padding:4px 2px;font:700 12px/1.3 var(--serif);text-align:center}
+#wList button[aria-checked=true]{border-color:var(--red);background:var(--red)}#wList button[aria-checked=true] img{background:linear-gradient(115deg,#a3000d,#e60012)}
+#wearSet{margin-top:12px}button.tag{border:0}button.tag::after{content:"";position:absolute;inset:-14px -6px -10px}button.tag:not(:disabled)::before{content:"";float:right;margin:5px 0 0 7px;border:5px solid transparent;border-top:7px solid var(--red)}
 
 /* ---- 共通の部品 ---- */
 h1{font:400 23px/1.4 var(--cut)}#plan>h1,#setup>h1,#lDate{width:fit-content;padding:5px 24px 6px 14px;background:#fff;color:#000;rotate:-2deg;clip-path:polygon(0 8%,100% 0,96% 100%,2% 94%)}

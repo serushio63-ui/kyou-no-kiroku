@@ -1,11 +1,33 @@
 // かすみ：黒・白・赤の切り貼り。せりふは kasumi-lines.js、形と色は css/kasumi.css。絵は着せ替えファイルから。
-import { $, el, svg } from '../ui.js';
+import { $, el, svg, button } from '../ui.js';
 import lines from './kasumi-lines.js';
-const FACES = { calm: 'normal', wink: 'joy', rest: 'joy', sleepy: 'sad' };   // 絵の無い表情は、近いものに置き換える
+const FACES = { calm: ['normal'], wink: ['joy'], rest: ['joy'], sleepy: ['sad'], shy: ['joy'], flushed: ['shy', 'wow'], wow: ['flushed'], ouch: ['sad'], sad: ['serious'] };   // 絵の無い表情は、近いものに置き換える（どれも無ければ normal）
 const PIC = ['normal', 'joy', 'serious', 'sad', 'wow', 'ouch', 'shy', 'flushed'];
 const EN = { study: ['勉強', 'STUDY'], read: ['読書', 'READ'], work: ['作業', 'WORK'], move: ['運動', 'MOVE'] };   // 名前を変えた種類には英語を付けない
 const WEEK = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-let pics = null, bust, now = 'normal';
+let today, pack = null, bust, now = 'normal', flashing;
+
+/* ---- 服装（着せ替えファイルの outfits。1つ目はいつもの制服） ---- */
+const WEAR = 'kiroku-kasumi';   // { id, up }。id: auto=季節におまかせ、up: アップで見せる
+let choice = {}; try { choice = JSON.parse(localStorage.getItem(WEAR)) || {}; } catch {}
+const outfits = () => pack ? [{ id: 'uni', name: '制服', faces: pack.faces, figure: pack.figure }, ...(pack.outfits || [])] : [];
+// 季節におまかせ：上から順に、当てはまって絵もあるもの。[服, (月, 日, 土日か) => 着るか]
+const SEASON = [['kimono', (m, d) => m === 1 && d <= 3], ['beach', (m, d, off) => m >= 6 && m <= 9 && off], ['summer', m => m >= 6 && m <= 9], ['knit', (m, d, off) => (m === 12 || m <= 2) && off], ['coat', m => m === 1], ['scarf', m => m === 12 || m === 2], ['sport', (m, d, off) => off]];
+function outfit() {
+  const all = outfits(), find = id => all.find(o => o.id === id);
+  if (choice.id !== 'auto') return find(choice.id) || all[0];
+  const [, m, d] = today().split('-').map(Number), off = new Date(`${today()}T12:00`).getDay() % 6 === 0;
+  for (const [id, when] of SEASON) if (find(id) && when(m, d, off)) return find(id);
+  return all[0];
+}
+const pic = (faces, name) => faces[name] || (FACES[name] || []).map(k => faces[k]).find(Boolean) || faces.normal;
+function dress(next) { Object.assign(choice, next); try { localStorage.setItem(WEAR, JSON.stringify(choice)); } catch {} art.wear(); picker(); }
+function picker() {
+  const now = outfit(), auto = choice.id === 'auto', card = (name, src, on, go) => { const b = button('', '', go), i = new Image(); i.alt = ''; i.src = src; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', on); b.append(i, el('span', '', name)); return b; };
+  $('wUp').hidden = !now?.figure; $('wUp').replaceChildren(...[['全身', false], ['アップ', true]].map(([t, v]) => { const b = button('', t, () => dress({ up: v })); b.setAttribute('aria-pressed', !!choice.up === v); return b; }));
+  $('wList').replaceChildren(...(now ? [card('季節におまかせ', now.faces.normal, auto, () => dress({ id: 'auto' }))] : []), ...outfits().map(o => card(o.name, o.faces.normal, !auto && o === now || !auto && o.id === now.id, () => dress({ id: o.id }))));
+}
+function openPicker() { picker(); $('wear').showModal(); $('wList').querySelector('[aria-checked=true]')?.scrollIntoView({ block: 'center' }); }
 
 // 切り抜き文字：1文字ずつ形を変える。同じ言葉はいつも同じ形になる
 export function cutout(text, cls = '') {
@@ -20,20 +42,34 @@ const ICON = {
   snow: () => [svg('path', { ...P, d: 'M16 3v26M5 9.500l22 13M27 9.500l-22 13' })],
 };
 const icon = t => { const k = /雪/.test(t) ? 'snow' : /雨|雷/.test(t) ? 'rain' : /くもり|曇|霧/.test(t) ? 'cloud' : 'sun', s = svg('svg', { viewBox: '0 0 32 32', class: 'wxi', 'aria-hidden': 'true' }, ...ICON[k]()); return s; };
-const talk = (line, withBust) => { const t = el('div', 'talk'), box = el('div', 'say'); line.before(t); if (withBust) { bust = new Image(); bust.alt = ''; bust.className = 'bust'; bust.hidden = true; t.append(bust); } box.append(el('b', 'tag', 'かすみ'), line); t.append(box); };
+const talk = (line, withBust) => { const t = el('div', 'talk'), box = el('div', 'say'); line.before(t); if (withBust) { bust = new Image(); bust.alt = ''; bust.className = 'bust'; bust.hidden = true; bust.onclick = openPicker; t.append(bust); } box.append(withBust ? Object.assign(button('tag', 'かすみ', openPicker), { id: 'wOpen' }) : el('b', 'tag', 'かすみ'), line); t.append(box); };
 
 const art = {
   cards: null,
-  check(p, isImg) { const n = p.figure?.size; return isImg(p.bg) && isImg(p.figure?.src) && Array.isArray(n) && n.length === 2 && n.every(v => Number.isFinite(v) && v > 0) && isImg(p.cutin) && PIC.every(k => isImg(p.faces?.[k])) && (!p.cards || Array.isArray(p.cards) && p.cards.length === 12 && p.cards.every(isImg)); },
+  check(p, isImg) { const n = p.figure?.size; return isImg(p.bg) && isImg(p.figure?.src) && Array.isArray(n) && n.length === 2 && n.every(v => Number.isFinite(v) && v > 0) && isImg(p.cutin) && PIC.every(k => isImg(p.faces?.[k])) && (!p.cards || Array.isArray(p.cards) && p.cards.length === 12 && p.cards.every(isImg)) && (!p.cuts || Object.values(p.cuts).every(isImg))
+    && (!p.outfits || Array.isArray(p.outfits) && p.outfits.every(o => typeof o?.id === 'string' && typeof o.name === 'string' && isImg(o.faces?.normal) && Object.values(o.faces).every(isImg) && (!o.figure || isImg(o.figure.src) && Array.isArray(o.figure.size) && o.figure.size.length === 2 && o.figure.size.every(v => v > 0)))); },
   draw(p) {
-    pics = p?.faces || null; art.cards = p?.cards || null; $('body').replaceChildren(); $('scene').replaceChildren(); $('bg').style.backgroundImage = p ? `url(${p.bg})` : '';
+    pack = p; art.cards = p?.cards || null; $('body').replaceChildren(); $('scene').replaceChildren(); $('bg').style.backgroundImage = p ? `url(${p.bg})` : '';
     if (p) {
-      const a = new Image(), c = new Image(), s = el('span', 'cutin'); a.alt = c.alt = ''; a.src = p.figure.src; a.className = 'base'; c.src = p.cutin;
-      $('chara').style.aspectRatio = p.figure.size.join('/'); $('body').append(a); s.append(c); $('scene').append(s);
+      const c = new Image(), s = el('span', 'cutin'); c.alt = ''; c.src = p.cutin; s.append(c); $('scene').append(s);
     }
+    $('wOpen').disabled = $('wearSet').hidden = !p; art.wear();
+  },
+  // いまの服装の絵を置く。全身の絵がある服は全身、無い服とアップの時は胸から上（表情も変わる）
+  wear() {
+    const o = pack && outfit(), box = $('chara'), full = !!o?.figure && !choice.up; if (!o) return art.face(now);
+    const a = new Image(); a.alt = ''; a.className = 'base'; if (full) a.src = o.figure.src;
+    const [w, h] = full ? o.figure.size : [530, 660]; box.style.aspectRatio = `${w}/${h}`;
+    box.classList.toggle('up', !full); document.body.classList.toggle('up', !full); box.classList.toggle('wide', full && w / h > .6); $('body').replaceChildren(a);
+    $('cheerImg').src = full ? o.figure.src : pic(o.faces, 'joy'); $('cheer').classList.toggle('up', !full);
     art.face(now);
   },
-  face(name) { now = name; if (!bust) return; bust.hidden = !pics; if (pics) bust.src = pics[FACES[name] || name] || pics.normal; },
+  face(name) { now = name; if (!bust) return; const o = pack && outfit(), up = $('chara').classList.contains('up'); bust.hidden = !o || up; if (!o) return; const src = pic(o.faces, name); if (up) $('body').firstChild.src = src; else bust.src = src; },
+  // カットイン：始めた時 start、めやすの時間 goal、記録できた時 done（着せ替えファイルの cuts）
+  flash(name) {
+    const src = pack?.cuts?.[name], f = $('flash'); clearTimeout(flashing); f.hidden = true; if (!src || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    f.firstChild.src = src; f.className = name; f.hidden = false; flashing = setTimeout(() => { f.hidden = true; }, name === 'start' ? 1050 : 1700);
+  },
   done: p => p.figure.src,
 };
 export default {
@@ -43,10 +79,15 @@ export default {
   bond: 'コープ：芳澤かすみ', bonds: ['RANK 1　すれ違い', 'RANK 2　先輩と後輩', 'RANK 3　練習仲間', 'RANK 4　頼れる相棒', 'RANK 5　心の支え'],
   streak: n => `潜入${n}日目`,
   window: { name: 'アルカナ', note: '外の刃は1日ずつ。内のひし形は合計{h}時間ごとに灯ります。', inner: '#ffd23f' },
-  init() {
+  init(env) {
+    today = env.today;   // store.js を直接読むと読み込みが循環するので、app.js から受け取る
     talk($('line'), true); talk($('tLine'), false);
     const h = el('div'); h.id = 'hud'; h.setAttribute('aria-hidden', 'true'); $('hDate').before(h); $('hDate').className = 'vh';
     $('cheerText').before(cutout('MISSION CLEAR!', 'big'));
+    const f = el('div'), i = new Image(); f.id = 'flash'; f.hidden = true; f.setAttribute('aria-hidden', 'true'); i.alt = ''; f.append(i);
+    const d = el('dialog'), up = el('div', 'seg'), list = el('div'), t = el('h2', '', '服装'); d.id = 'wear'; up.id = 'wUp'; list.id = 'wList'; t.id = 'wHead'; d.setAttribute('aria-labelledby', 'wHead'); list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', '服装');
+    d.append(t, up, list, button('primary', '決定', () => d.close())); d.onclick = e => { if (e.target === d) d.close(); }; document.body.append(f, d);
+    $('looks').after(Object.assign(button('ghost', '服装を選ぶ', openPicker), { id: 'wearSet', hidden: true }));
   },
   // ホームを描くたびに呼ばれる。wx=今日の天気
   home(d, wx) {

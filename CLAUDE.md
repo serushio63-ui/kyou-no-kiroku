@@ -8,6 +8,7 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | せりふを足す・直す（こいし） | `js/lines.js` の該当する key に1行 |
 | 見た目（こいし／かすみ）ごとの言葉・呼び名・種類の色・絵の並べ方 | `js/looks/〇〇.js`。増やす時は `js/looks/index.js` に1行と、`index.html` 先頭の切り替え |
 | かすみのせりふ | `js/looks/kasumi-lines.js`（key は `js/lines.js` とそろえる） |
+| かすみの服装（季節の割り当て、選ぶ小窓、カットイン） | `js/looks/kasumi.js`。服の絵は着せ替えファイルの `outfits`（`id,name,faces,figure`。`figure` があれば全身で出る）、カットインは `cuts`（`start,goal,done`） |
 | かすみの大きさ・位置・色 | `css/kasumi.css`（`style.css` の上に重なる） |
 | 数字・名前・色・日付（種類、仲の段階、季節、行事、保存先） | `js/config.js` |
 | 機能を足す・外す | `js/features/〇〇.js` を1つ作り、`js/features/index.js` に1行。差し込み口の説明も index.js の先頭にある |

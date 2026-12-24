@@ -132,7 +132,7 @@ $('start').onclick = () => { $('begin').close(); begin(kind, $('title').value.tr
 function begin(kind, title, goal = 0) {
   Object.assign(S().last, { kind, [kind]: title, goal });
   S().running = { kind, title, start: Date.now(), paused: 0, pausedAt: 0, goal: Number(goal) || 0 };
-  st.save(); reached = false; openTimer(); say('start', 'tLine');
+  st.save(); reached = false; openTimer(); say('start', 'tLine'); LOOK.art?.flash('start');
 }
 const api = { go, start: begin, openDay: d => { go('log'); cur = d; logView(); }, redraw: () => { if (view === 'home') home(); else if (view === 'plan' && !$('item').open) plan.show(); } };
 function openTimer() {
@@ -148,7 +148,7 @@ function tick() {
   const e = elapsed(r), s = Math.max(0, Math.floor(e / 1000)), two = n => String(n).padStart(2, '0');
   $('tTime').textContent = s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
   rose.light(e);
-  if (r.goal && !reached && e >= r.goal * 60000) { reached = true; say('goal', 'tLine'); }
+  if (r.goal && !reached && e >= r.goal * 60000) { reached = true; say('goal', 'tLine'); LOOK.art?.flash('goal'); }
 }
 setInterval(tick, 500);
 $('pause').onclick = () => {
@@ -176,7 +176,7 @@ $('fin').onclose = () => {
   if (v === 'save' && min) o.id ? st.updateSession(o.id, x) : st.addSession(x);
   if (o.manual) return logView();
   S().running = null; st.save(); awake(false); document.body.classList.remove('paused'); go('home');
-  if (v === 'save' && min) { const l = run('done', before, sum()); say('done'); if (l.length) { $('line').textContent = l[1]; ch.face(l[0]); } ch.pose('normal', 'hop'); ch.cheer($('line').textContent); }
+  if (v === 'save' && min) { const l = run('done', before, sum()); say('done'); if (l.length) { $('line').textContent = l[1]; ch.face(l[0]); } ch.pose('normal', 'hop'); ch.cheer($('line').textContent); LOOK.art?.flash('done'); }
 };
 
 /* ---- きろく ---- */
@@ -314,7 +314,7 @@ document.addEventListener('visibilitychange', () => {
 for (let i = 0; i < 9; i++) { const m = document.createElement('i'); m.style.cssText = `left:${8 + i * 11}%;animation-duration:${11 + i * 5 % 9}s;animation-delay:-${i * 3.1}s`; $('motes').append(m); }
 const dock = new ResizeObserver(es => { for (const e of es) if (e.target.offsetHeight) document.documentElement.style.setProperty('--dock', `${e.target.offsetHeight}px`); });
 for (const d of document.querySelectorAll('.dock')) dock.observe(d);
-LOOK.init?.(); for (const e of document.querySelectorAll('[data-who]')) e.textContent = LOOK.who;
+LOOK.init?.({ today }); for (const e of document.querySelectorAll('[data-who]')) e.textContent = LOOK.who;
 rose.build($('rose').querySelector('svg'));
 rv.init(api); plan.init(api); $('toReview').onclick = () => go('review');
 setKind(kind); $('goal').value = S().last.goal || '0';
