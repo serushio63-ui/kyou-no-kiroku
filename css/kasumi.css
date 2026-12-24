@@ -130,4 +130,4 @@ dialog{background:#0b0b0b;border:4px solid #fff;box-shadow:9px 9px 0 var(--red)}
 .cutout .sp{width:.35em;background:none!important}
 /* 背の低い端末 */
 @media (max-height:760px){#week,#hLife{display:none}#hud .date b{font-size:38px}#hud .date .d{font-size:50px}#hud .wxi{width:26px;height:26px;margin-bottom:18px}#hud .week{font-size:14px}#hud .when{font-size:12px;margin-top:2px}.tiles button{min-height:52px}.tiles .cutout{font-size:19px}.tiles[style*="--n: 4"] button{min-height:44px}.talk{min-height:98px}.bust{width:108px;height:108px}.bust:not([hidden])+.say{margin-left:70px}.say{min-height:80px}}
-@media (max-height:600px){#hMoon{display:none}.tiles button,.tiles[style*="--n: 4"] button{min-height:46px;padding-block:3px}.tiles .cutout{font-size:16px}.tiles .jp.solo{font-size:15px}#hud .when{display:none}}
+@media (max-height:600px){#hMoon,#hStreak{display:none}.sum{margin-top:0;padding-block:4px}#line{font-size:13px;line-height:1.45}#hud{margin-bottom:4px}.tiles button,.tiles[style*="--n: 4"] button{min-height:46px;padding-block:3px}.tiles .cutout{font-size:16px}.tiles .jp.solo{font-size:15px}#hud .when{display:none}}
