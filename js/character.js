@@ -1,5 +1,6 @@
 // キャラクターの表示。素体に目・口・頬を重ねて表情を作り、ポーズは動きで付ける。
 // 着せ替えファイルに scenes があれば、タイマー中と記録できた時に一枚絵を出す。
+import { LOOK, LOOKS, wear } from './looks/index.js';
 const FACES = {
   normal: [], joy: ['eyes_smile', 'blush'], wink: ['eyes_wink'], calm: ['mouth_smile'], shy: ['eyes_half', 'mouth_smile', 'blush'],
   sleepy: ['eyes_half', 'mouth_o'], rest: ['eyes_closed', 'mouth_smile'], wow: ['mouth_o', 'blush'],
@@ -8,6 +9,7 @@ const FACES = {
 const SCENE = { joy: 'eyes_smile', wink: 'eyes_smile', shy: 'eyes_smile', sleepy: 'eyes_closed', rest: 'eyes_closed' }, EYES = ['eyes_closed', 'eyes_smile'];
 const NAMES = ['mouth_smile', 'mouth_o', 'blush', 'eyes_half', 'eyes_wink', 'eyes_smile', 'eyes_closed'];
 const $ = id => document.getElementById(id);
+const KEY = LOOK.pack || 'pack';   // 着せ替えの置き場所は見た目ごとに別
 const img = {}, simg = {};
 let now = [], eye = '', blinking, cheering, art = false, timer = false, done = '';
 
@@ -17,10 +19,15 @@ const tx = async (mode, f) => { const d = await db(); return new Promise((ok, ng
 const isImg = s => typeof s === 'string' && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s);
 export function checkPack(p) {
   const nums = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
+  if (p?.format === 'kiroku-pack' && p.look) return !!LOOKS.find(l => l.id === p.look)?.art?.check(p, isImg);
   return p?.format === 'kiroku-pack' && nums(p.size, 2) && nums(p.face, 4) && isImg(p.base) && isImg(p.bg) && NAMES.every(k => isImg(p.layers?.[k]))
     && (!p.scenes || (t => !t || isImg(t.src) && nums(t.size, 2) && nums(t.focus, 2) && nums(t.face, 4) && EYES.every(k => isImg(t.layers?.[k])))(p.scenes.timer) && (!p.scenes.done || isImg(p.scenes.done.src)));
 }
 function draw(p) {
+  if (LOOK.art) {
+    art = timer = !!p; done = p ? LOOK.art.done(p) : ''; $('cheerImg').src = done || 'data:,'; LOOK.art.draw(p); look();
+    $('packName').textContent = p ? `いまの子：${p.name || '名前なし'}` : '着せ替えファイルはまだ読み込んでいません。'; return;
+  }
   art = !!p; drawScene(p?.scenes?.timer); done = p?.scenes?.done?.src || ''; $('cheerImg').src = done || 'data:,'; look();
   $('packName').textContent = p ? `いまの子：${p.name || '名前なし'}` : '着せ替えファイルはまだ読み込んでいません。';
   if (!p) { $('body').replaceChildren(); for (const k of NAMES) delete img[k]; $('bg').style.backgroundImage = ''; return; }
@@ -55,6 +62,7 @@ export function uncheer() { clearTimeout(cheering); $('cheer').hidden = true; }
 function show(list) { for (const k of NAMES) img[k]?.classList.toggle('off', !list.includes(k)); }
 export function look() { const t = document.body.dataset.view === 'timer'; document.body.dataset.figure = !art ? 'none' : !t ? 'art' : timer ? 'scene' : 'none'; }
 export function face(name) {
+  if (LOOK.art) return LOOK.art.face(name);
   clearTimeout(blinking); now = FACES[name] || []; show(now); eye = SCENE[name] || ''; showEye(eye); blinkLater(); }
 const wait = ms => new Promise(r => { blinking = setTimeout(r, ms); });
 async function blinkLater() {
@@ -70,6 +78,10 @@ export function pose(name = 'normal', once) {
   $('chara').className = name;
   if (once) { const c = $('chara'); c.classList.remove(once); void c.offsetWidth; c.classList.add(once); setTimeout(() => c.classList.remove(once), 950); }
 }
-export async function load() { let p; try { p = await tx('readonly', s => s.get('pack')); } catch {} draw(checkPack(p) ? p : null); }
-export async function install(p) { await tx('readwrite', s => s.put(p, 'pack')); draw(p); }
-export async function reset() { await tx('readwrite', s => s.delete('pack')); draw(null); }
+export async function load() { let p; try { p = await tx('readonly', s => s.get(KEY)); } catch {} draw(checkPack(p) ? p : null); }
+// 別の見た目のファイルなら、しまってからその見た目に切り替える
+export async function install(p) {
+  const to = LOOKS.find(l => l.id === (p.look || 'koishi')); await tx('readwrite', s => s.put(p, to.pack || 'pack'));
+  if (to === LOOK) draw(p); else wear(to.id);
+}
+export async function reset() { await tx('readwrite', s => s.delete(KEY)); draw(null); }

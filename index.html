@@ -16,6 +16,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<script>
+// 見た目を、描き始める前に決める。設定で選んだもの → URLの ?look= → こいし
+(d => {
+  let l; try { l = localStorage.getItem('kiroku-look'); } catch {}
+  l = l || new URLSearchParams(location.search).get('look');
+  if (l !== 'kasumi') { d.documentElement.dataset.look = 'koishi'; return; }
+  d.documentElement.dataset.look = l;
+  const css = h => { const e = d.createElement('link'); e.rel = 'stylesheet'; e.href = h; d.head.append(e); };
+  css('css/kasumi.css'); css('https://fonts.googleapis.com/css2?family=Anton&family=Alfa+Slab+One&family=Dela+Gothic+One&family=Rubik+Mono+One&display=swap');
+  d.querySelector('[rel=manifest]').href = 'manifest-kasumi.webmanifest'; d.querySelector('[rel=apple-touch-icon]').href = 'icons/kasumi-180.png'; d.querySelector('[name=theme-color]').content = '#0b0b0b';
+})(document);
+</script>
 </head>
 <body data-view="home">
 <div id="bg" aria-hidden="true"></div>
@@ -87,6 +99,9 @@
 </section>
 <section id="setup" class="view" hidden>
   <h1>設定</h1>
+  <h2>見た目</h2>
+  <div id="looks" class="kinds" role="radiogroup" aria-label="見た目"></div>
+  <p class="msg">記録はどちらでも同じものを使います。</p>
   <h2>キャラクターと背景</h2>
   <p id="packName"></p>
   <label class="ghost file">着せ替えファイルを読み込む<input id="pack" type="file" accept=".json,application/json"></label>
@@ -95,7 +110,7 @@
   <h2>記録の種類と、週の目標</h2>
   <div id="kindSet" class="kindset"></div>
   <p class="msg">名前を空にすると、ホームから消えます。目標は0なら無しです。</p>
-  <h2>こいしに言ってほしいこと</h2>
+  <h2><span data-who>こいし</span>に言ってほしいこと</h2>
   <textarea id="myLines" aria-label="足すせりふ" placeholder="1行に1つ。ホームを開いた時や触った時に混ざります。"></textarea>
   <h2>機能</h2>
   <div id="features" class="toggles"></div>

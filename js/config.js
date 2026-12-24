@@ -1,5 +1,7 @@
 // 調整しやすい値はここに集める。数字や名前を変えるだけなら、このファイルだけで済む。
 
+import { LOOK } from './looks/index.js';
+
 // 記録の種類。name が空のものは使わない（設定画面で名前をつけると現れる）。
 // color=画面の色、bar=グラフの色（色覚の違いがあっても見分けられる組み合わせ）、field=Obsidianの項目名
 export const BASE_KINDS = {
@@ -8,6 +10,7 @@ export const BASE_KINDS = {
   work: { name: '作業', color: '#ffcf7a', bar: '#cc8a1c', hint: '何をする？', field: 'work_min' },
   move: { name: '', color: '#ff9fbd', bar: '#d14f7a', hint: '何をした？', field: 'move_min' },
 };
+for (const k in LOOK.kinds) Object.assign(BASE_KINDS[k], LOOK.kinds[k]);   // 見た目ごとの色
 export const OTHER = { name: 'そのほか', color: '#b3c0e6', bar: '#7f8cb8', hint: '', field: 'other_min' };
 
 // こいしとの仲：合計時間がここに届くと呼び名が変わり、せりふ（lines.js の key）が増える

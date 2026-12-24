@@ -10,6 +10,7 @@ import { streak, nights } from './review.js';
 import { ALL, on, run } from './features/index.js';
 import { BASE_KINDS, RECENT_TITLES } from './config.js';
 import { $, el, button, clock2 } from './ui.js';
+import { LOOK, LOOKS, wear } from './looks/index.js';
 import * as plan from './plan.js';
 import * as rose from './rose.js';
 
@@ -103,6 +104,7 @@ function chip(text, f, href) {
 function home() {
   const d = today(), x = S().days[d] || {}, h = new Date().getHours();
   summary(d); tiles(d); run('home', d, api);
+  LOOK.home?.(d, x.wx);
   $('quick').replaceChildren();
   if (document.body.dataset.figure === 'none') chip('キャラクターを読み込む', () => go('setup'));
   const stamp = (key, line) => () => { st.day(d)[key] = st.clock(Date.now()); st.save(); home(); const [p] = say(line); ch.pose(p, 'nod'); };
@@ -229,7 +231,7 @@ $('paste').onclick = async () => {
 async function getWx(d) {
   const show = t => { if (view === 'home') $('hWx').textContent = t; else if (d === cur) $('wx').textContent = t; };
   show('天気を取得中…');
-  try { const w = await weather(d); st.day(d).wx = w; st.save(); if (view === 'home') summary(today()); else if (view === 'log' && d === cur) refresh(); } catch (e) { show(e.message); }
+  try { const w = await weather(d); st.day(d).wx = w; st.save(); if (view === 'home') home(); else if (view === 'log' && d === cur) refresh(); } catch (e) { show(e.message); }
 }
 $('wxBtn').onclick = () => getWx(cur);
 $('hWx').onclick = () => getWx(today());
@@ -251,6 +253,7 @@ function calendar() {
 
 /* ---- 設定 ---- */
 function settings() {
+  $('looks').replaceChildren(...LOOKS.map(l => { const b = button('', l.name, () => { if (l !== LOOK) wear(l.id); }); b.style.setProperty('--kc', l.color); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', l === LOOK); return b; }));
   $('mode').checked = S().mode === 'append';
   $('kindSet').replaceChildren(...Object.entries(BASE_KINDS).map(([k, o]) => {
     const row = el('div'), n = el('input'), g = el('input'), h = el('label', '', '週'); row.style.setProperty('--c', o.bar);
@@ -311,6 +314,7 @@ document.addEventListener('visibilitychange', () => {
 for (let i = 0; i < 9; i++) { const m = document.createElement('i'); m.style.cssText = `left:${8 + i * 11}%;animation-duration:${11 + i * 5 % 9}s;animation-delay:-${i * 3.1}s`; $('motes').append(m); }
 const dock = new ResizeObserver(es => { for (const e of es) if (e.target.offsetHeight) document.documentElement.style.setProperty('--dock', `${e.target.offsetHeight}px`); });
 for (const d of document.querySelectorAll('.dock')) dock.observe(d);
+LOOK.init?.(); for (const e of document.querySelectorAll('[data-who]')) e.textContent = LOOK.who;
 rose.build($('rose').querySelector('svg'));
 rv.init(api); plan.init(api); $('toReview').onclick = () => go('review');
 setKind(kind); $('goal').value = S().last.goal || '0';

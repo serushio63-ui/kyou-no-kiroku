@@ -34,3 +34,9 @@ const send=b=>post({postData:{contents:JSON.stringify(b)}});
 assert.deepEqual(send({key:'x',do:'list'}),{error:'key'});for(let i=0;i<2;i++)send({key,do:'add',id:'1',title:'歯医者',from:'2026-12-23',to:'2026-12-23',start:'15:00',end:'16:00'});send({key,do:'add',id:'2',title:'旅行',from:'2026-12-24',to:'2026-12-24',start:'',end:''});made.push(ev('断った',new Date('2026-12-23T10:00'),new Date('2026-12-23T11:00'),false,'no'));
 assert.deepEqual(send({key,do:'list',from:'2026-12-22',to:'2026-12-30'}).events,[{title:'歯医者',day:'2026-12-23',last:'2026-12-23',start:'15:00',end:'16:00',color:'#123456'},{title:'旅行',day:'2026-12-24',last:'2026-12-24',start:'',end:'',color:'#123456'}]);
 console.log('ok');
+
+// かすみのせりふ：こいしと同じ key がそろい、こいしのせりふが混ざらない
+const ka=(await imp('looks/kasumi-lines.js')).default,own=new Set;
+for(const k of l.KEYS)assert(ka[k]?.length||k==='koishiday',`かすみに ${k} が無い`);
+for(const k in ka)for(const x of ka[k]){assert([...FACE,'serious','sad','flushed','ouch'].includes(x[0])&&PO.includes(x[2]),x[1]);assert([...x[1]].length<=48,x[1]);assert(!seen.has(x[1])&&!own.has(x[1]),x[1]);own.add(x[1])}
+console.log('かすみのせりふ',own.size);

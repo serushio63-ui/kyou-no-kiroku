@@ -4,7 +4,8 @@ import { KINDS, hm, label, shift, today } from './store.js';
 import { parseDiary } from './obsidian.js';
 import { pick } from './lines.js';
 
-import { $, el, md, clock2 as hhmm, kanji } from './ui.js';
+import { $, el, md, clock2 as hhmm } from './ui.js';
+import { LOOK } from './looks/index.js';
 import { run } from './features/index.js';
 
 const at = d => new Date(`${d}T12:00`);
@@ -12,7 +13,7 @@ const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; 
 const avg = a => a.length ? a.reduce((p, c) => p + c, 0) / a.length : null;
 
 // 連続した日数を「第四夜」と数える
-export const nights = n => n > 0 ? `第${kanji(n)}夜` : '';
+export const nights = n => n > 0 ? LOOK.streak(n) : '';
 export function streak(d) { let n = 0; for (let v = st.total(d) ? d : shift(d, -1); st.total(v); v = shift(v, -1)) n++; return n; }
 export function longest() {
   const days = [...new Set(st.S.sessions.filter(s => s.min > 0).map(s => s.day))].sort(); let best = 0, n = 0, prev = '';
