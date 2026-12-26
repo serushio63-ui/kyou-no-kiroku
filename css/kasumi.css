@@ -184,7 +184,7 @@ dialog{background:#0b0b0b;border:4px solid #fff;box-shadow:9px 9px 0 var(--red)}
 #scene::before,#scene::after{clip-path:polygon(0 43%,50% 27%,47% 35%,57% 31%,49% 100%,0 100%)}#scene::after{translate:-7px 6px}
 .clock{inset:12px auto auto 0;padding:0 0 0 var(--sl);rotate:none}#tKind{max-width:36vw;rotate:-4deg;font-size:16px}#tBig{margin-top:9dvh;rotate:-6deg;transform-origin:0 50%}#tGauge{width:36vw;margin-top:5dvh;rotate:-6deg;transform-origin:0 50%}#tGoal:not(:empty){margin-top:9px;rotate:-6deg;transform-origin:0 50%}
 #timer .dock{height:100dvh;padding:0;display:block}#timer .talk{position:absolute;left:var(--sl);bottom:calc(var(--sab) + 10px);width:calc(47vw - var(--sl))}#timer .line{font-size:15px;min-height:0}
-#timer .two{position:absolute;right:var(--sr);bottom:calc(var(--sab) + 12px);width:min(40vw,330px);filter:drop-shadow(3px 4px 0 rgb(0 0 0/.85))}#pause{background:#0b0b0b}
+#tMore{position:absolute;right:var(--sr);bottom:calc(var(--sab) + 78px);width:min(40vw,330px)}#timer .two{position:absolute;right:var(--sr);bottom:calc(var(--sab) + 12px);width:min(40vw,330px);filter:drop-shadow(3px 4px 0 rgb(0 0 0/.85))}#pause{background:#0b0b0b}
 .movie{height:100%}
 #cheer.finish img{height:100%;object-position:50% 12%}#cheer,#cheer.finish{--b:32%}#cheer:not(.finish) img{inset:4% auto auto 28%;height:104%;translate:-50% 0}
 #cheer .big{inset:auto auto calc(var(--sab) + 14px) var(--sl);font-size:clamp(23px,4.2vw,40px);rotate:-3deg}#cheerText{left:56%!important;right:var(--sr)!important;bottom:calc(var(--sab) + 12px)!important;font-size:15px!important}

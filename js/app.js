@@ -158,7 +158,7 @@ function openTimer() {
   reached = !!r.goal && elapsed(r) >= r.goal * 60000;
   ch.pose(); say(r.pausedAt ? 'pause' : running(), 'tLine'); paused(); tick(); awake(!r.pausedAt);
 }
-function paused() { const p = !!S().running?.pausedAt; document.body.classList.toggle('paused', p); $('pause').textContent = p ? 'つづける' : 'ひと休み'; movie.at(view, p); }
+function paused() { const p = !!S().running?.pausedAt; document.body.classList.toggle('paused', p); $('pause').textContent = p ? 'つづける' : 'ひと休み'; $('tMore').replaceChildren(...(S().running ? run('timer', S().running, api) : [])); movie.at(view, p); }
 function tick() {
   const r = S().running; if (!r || view !== 'timer') return;
   const e = elapsed(r), s = Math.max(0, Math.floor(e / 1000)), two = n => String(n).padStart(2, '0');

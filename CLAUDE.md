@@ -12,6 +12,7 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | 持ちこみの見た目（名前・せりふ・絵を着せ替えファイルから受け取る） | `js/looks/own.js`（ファイルの形は先頭の説明）と `css/own.css`。中の言葉や絵を変えるのは、リポジトリではなく着せ替えファイルのほう |
 | BGMと声（場面、鳴らし方、設定） | `js/sound.js` の `BGM` と `VOICE`。音声ファイルは端末にだけ置く |
 | 音楽を流してはじめる（リンクの設定、開き方） | `js/features/music.js`。最初に開く所は `js/config.js` の `MUSIC` |
+| Kindleを開く（読書を始める時、読書のタイマー中） | `js/features/kindle.js` と `js/config.js` の `KINDLE`。ひと休み中は出さない（時間が進まないため） |
 | ホームのXのアイコン（形、開き先） | `js/features/x.js` と `js/config.js` の `X_LINK`。枠の見た目は各 css の `.xlink`。ホームにはいつも出し、タイマー中は、ひと休みの間も出さない（利用者の希望） |
 | 作業中の動画 | `js/movie.js`。動画ファイルも端末にだけ置く |
 | 朝・昼・夕方の街の色（かすみ） | `css/kasumi.css` の `--sky`。時間の区切りは `js/looks/kasumi.js` の `home()` |

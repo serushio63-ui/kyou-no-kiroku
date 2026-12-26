@@ -5,6 +5,7 @@
 //   tap()       触った時のせりふの key
 //   chips(d, api)   ホームの小さなボタン [{ text, act, href, icon, look }]。icon（絵の要素）があれば、文字の代わりに列の先頭へ。look は class
 //   ready(k, api)   はじめる窓に足す要素（k=種類）
+//   timer(r, api)   タイマー中に出す要素（r=いま計っている記録）。始めた時、ひと休み、つづける時に描き直す
 //   setup(api)      設定の「音楽」に足す要素
 //   home(d, api)    ホームを描いた後の飾りつけ（オフの時は off() が呼ばれる）
 //   review(o, api)  ふりかえりの下に足す要素。o = { days, unit, today }
@@ -31,10 +32,11 @@ import backup from './backup.js';
 import talk from './talk.js';
 import mood from './mood.js';
 import keep from './keep.js';
+import kindle from './kindle.js';
 import music from './music.js';
 import x from './x.js';
 
-export const ALL = [news, season, talk, mood, keep, plan, again, goals, highlights, rosewindow, bond, past, exporter, material, music, x, quiet, backup];
+export const ALL = [news, season, talk, mood, keep, plan, again, goals, highlights, rosewindow, bond, past, exporter, material, kindle, music, x, quiet, backup];
 export const on = f => !S.off.includes(f.id);
 // 1つが失敗しても、ほかの機能と本体は止めない
 export function run(hook, ...args) {
