@@ -122,11 +122,10 @@ export function init(a) {
   };
   /* 設定：Googleカレンダー */
   $('gUrl').value = g.G.url;
-  $('gCopy').onclick = async () => { try { await navigator.clipboard.writeText(g.script()); $('gMsg').textContent = 'コピーしました。中に合言葉が入っているので、人には見せないでください。'; } catch { $('gMsg').textContent = 'コピーできませんでした。'; } };
+  $('gCopy').onclick = async () => { try { await navigator.clipboard.writeText(g.script()); $('gMsg').textContent = 'コピーしました。'; } catch { $('gMsg').textContent = 'コピーできませんでした。'; } };
   $('gOn').onclick = async () => {
     const u = $('gUrl').value.trim(); if (!g.goodUrl(u)) { $('gMsg').textContent = 'https://script.google.com/ で始まり、/exec で終わるURLを貼ってください。'; return; }
-    if (!g.G.key) { $('gMsg').textContent = '先に「スクリプトをコピー」から進めてください。'; return; }
-    $('gMsg').textContent = 'つないでいます…'; try { await g.sync(u); $('gMsg').textContent = `つながりました。${g.G.events.length}件の予定を受け取りました。`; const m = $('gMsg').textContent, now = () => $('gMsg').textContent === m; syncNews().then(() => { if (now()) $('gMsg').textContent = `${m}ニュースも届いています。`; }, () => { if (now()) $('gMsg').textContent = `${m}ニュースはまだ受け取れません。「ニュースを出すには」を見てください。`; }); } catch (e) { $('gMsg').textContent = e.message; }
+    $('gMsg').textContent = 'つないでいます…'; try { await g.connect(u); $('gMsg').textContent = `つながりました。${g.G.events.length}件の予定を受け取りました。`; const m = $('gMsg').textContent, now = () => $('gMsg').textContent === m; syncNews().then(() => { if (now()) $('gMsg').textContent = `${m}ニュースも届いています。`; }, () => { if (now()) $('gMsg').textContent = `${m}ニュースはまだ受け取れません。「ニュースを出すには」を見てください。`; }); } catch (e) { $('gMsg').textContent = e.message; }
   };
-  $('gOff').onclick = () => { if (!confirm('連携をやめますか？ Googleカレンダーの予定は消えません。')) return; g.disconnect(); $('gUrl').value = ''; $('gMsg').textContent = '連携をやめました。Google側のスクリプトも、使わなければ削除してください。'; };
+  $('gOff').onclick = () => { if (!confirm('連携をやめますか？ Googleカレンダーの予定は消えません。もう一度つなぐ時は、Googleのスクリプトで ready の実行が要ります。')) return; g.disconnect(); $('gUrl').value = ''; $('gMsg').textContent = '連携をやめました。Google側のスクリプトも、使わなければ削除してください。'; };
 }

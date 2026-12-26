@@ -11,11 +11,29 @@ export const connected = () => !!G.url && G.at > 0;
 export const goodUrl = u => /^https:\/\/script\.google\.com\/[\w./-]+\/exec$/.test(u);
 
 const SCRIPT = `// 「今日の記録」とGoogleカレンダーの受け渡し役
-const KEY = '__KEY__'; // 合言葉。人に見せないこと
+// つなぐ前に、上の欄で ready を選んで「実行」する。それから60分だけ、最初につないだ端末を登録する。
+// 端末を替えた時や、つなぎ直す時も、もう一度 ready を実行する（前の端末の登録は消える）
+function ready() {
+  PropertiesService.getScriptProperties().setProperties({ until: String(Date.now() + 3600e3) }, true);
+}
 function doPost(e) {
   const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
   const q = JSON.parse(e.postData.contents);
-  if (q.key !== KEY) return out({ error: 'key' });
+  const P = PropertiesService.getScriptProperties();
+  if (q.do === 'pair') {
+    // 登録は、受付中に1台だけ。登録したら受付を閉じる
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try {
+      if (P.getProperty('key')) return out({ error: 'key' });
+      if (!(Date.now() < Number(P.getProperty('until')))) return out({ error: 'shut' });
+      if (!/^[0-9a-f]{36}$/.test(q.key)) return out({ error: 'bad' });
+      P.setProperties({ key: q.key }, true);
+      return out({ ok: true });
+    } finally { lock.releaseLock(); }
+  }
+  const key = P.getProperty('key');
+  if (!key) return out({ error: 'new' });
+  if (q.key !== key) return out({ error: 'key' });
   if (q.do === 'news') return out({ ok: true, feeds: q.urls.slice(0, 20).map(u => { try { const r = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); return r.getResponseCode() === 200 ? r.getContentText('UTF-8') : ''; } catch (x) { return ''; } }) });
   const main = CalendarApp.getDefaultCalendar(), tz = main.getTimeZone(), my = Session.getScriptTimeZone();
   const at = (d, t) => Utilities.parseDate(d + ' ' + t, tz, 'yyyy-MM-dd HH:mm');
@@ -41,16 +59,19 @@ function doPost(e) {
   return out({ ok: true, events: list.slice(0, 500) });
 }
 `;
-export function script() {
-  if (!G.key) { G.key = [...crypto.getRandomValues(new Uint8Array(18))].map(n => n.toString(16).padStart(2, '0')).join(''); save(); }
-  return SCRIPT.replace('__KEY__', G.key);
-}
+// 合言葉は入っていない。端末が作り、つなぐ時にGoogle側へ登録する
+export const script = () => SCRIPT;
+const AGAIN = 'Googleのスクリプトの画面で ready を実行してから、もう一度「つなぐ」を押してください。';
+const WHY = {
+  key: `この端末は登録されていません（別の端末か、前の合言葉で登録済み）。${AGAIN}ready が無ければ、スクリプトを貼り替えてください。`,
+  new: `まだ登録されていません。${AGAIN}`, shut: `登録の受付が終わっています。${AGAIN}`,
+};
 async function call(body, url = G.url) {
   let r, t;
   try { r = await fetch(url, { method: 'POST', body: JSON.stringify({ ...body, key: G.key }), signal: AbortSignal.timeout(PLAN.timeout * 1000) }); t = await r.text(); }
   catch { throw Error('Googleにつながりませんでした。電波と、「アクセスできるユーザー」が「全員」になっているかを確かめてください。'); }
   let o; try { o = JSON.parse(t); } catch { throw Error('Googleから予定を受け取れませんでした。スクリプトの公開（デプロイ）の設定を確かめてください。'); }
-  if (o.error === 'key') throw Error('合言葉が違います。スクリプトをコピーし直して貼り、もう一度デプロイしてください。');
+  if (o.error) throw Object.assign(Error(WHY[o.error] || 'Google側でうまくいきませんでした。'), { code: o.error });
   if (!o.ok) throw Error('Google側でうまくいきませんでした。'); return o;
 }
 const str = (v, n) => String(v ?? '').slice(0, n), isDay = v => /^\d{4}-\d\d-\d\d$/.test(v), isTime = v => /^\d\d:\d\d$/.test(v);
@@ -63,6 +84,14 @@ export function sync(url = G.url) {
     G.events = (o.events || []).filter(e => e && isDay(e.day)).map(e => ({ title: str(e.title, 120) || '（無題）', day: e.day, last: isDay(e.last) && e.last >= e.day ? e.last : e.day, start: isTime(e.start) ? e.start : '', end: isTime(e.end) ? e.end : '', color: /^#[0-9a-f]{6}$/i.test(e.color) ? e.color : '' }));
     save(); return true;
   })().finally(() => { busy = null; });
+}
+// 設定の「つなぐ」。Google側にまだ登録が無ければ、この端末の合言葉を登録してから予定を取る。
+// 合言葉をスクリプトに書いていた前の形でも、そのままつながる
+export async function connect(url) {
+  if (!G.key) { G.key = [...crypto.getRandomValues(new Uint8Array(18))].map(n => n.toString(16).padStart(2, '0')).join(''); save(); }
+  try { return await sync(url); } catch (e) { if (e.code !== 'new') throw e; }
+  await call({ do: 'pair' }, url);
+  return sync(url);
 }
 // 前に取ってから時間がたっていれば取り直す。失敗しても、前の控えを見せ続ける
 export const auto = async () => connected() && !busy && Date.now() - Math.max(G.at, tried) > PLAN.fresh * 60e3 ? sync().catch(() => false) : false;
