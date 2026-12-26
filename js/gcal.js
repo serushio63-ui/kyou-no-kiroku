@@ -10,11 +10,15 @@ if (!Array.isArray(G.events)) G.events = [];
 export const connected = () => !!G.url && G.at > 0;
 export const goodUrl = u => /^https:\/\/script\.google\.com\/[\w./-]+\/exec$/.test(u);
 
-const SCRIPT = `// 「今日の記録」とGoogleカレンダーの受け渡し役
+const SCRIPT = `// 「今日の記録」とGoogleの受け渡し役（予定、ニュース、端末どうしの同期）
 // つなぐ前に、上の欄で ready を選んで「実行」する。それから60分だけ、最初につないだ端末を登録する。
-// 端末を替えた時や、つなぎ直す時も、もう一度 ready を実行する（前の端末の登録は消える）
+// 2台目からは、1台目の設定の「ほかの端末をつなぐ」でつなぐ（ready は要らない）
+// ready をもう一度実行すると登録は消える。同期した記録は消えない
 function ready() {
-  PropertiesService.getScriptProperties().setProperties({ until: String(Date.now() + 3600e3) }, true);
+  const P = PropertiesService.getScriptProperties();
+  P.deleteProperty('key'); P.setProperty('until', String(Date.now() + 3600e3));
+  // 同期のファイルを完全に消していたら、次は新しく作る
+  if (P.getProperty('file')) try { DriveApp.getFileById(P.getProperty('file')); } catch (x) { P.deleteProperty('file'); }
 }
 function doPost(e) {
   const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -27,13 +31,27 @@ function doPost(e) {
       if (P.getProperty('key')) return out({ error: 'key' });
       if (!(Date.now() < Number(P.getProperty('until')))) return out({ error: 'shut' });
       if (!/^[0-9a-f]{36}$/.test(q.key)) return out({ error: 'bad' });
-      P.setProperties({ key: q.key }, true);
+      P.setProperty('key', q.key); P.deleteProperty('until');
       return out({ ok: true });
     } finally { lock.releaseLock(); }
   }
   const key = P.getProperty('key');
   if (!key) return out({ error: 'new' });
   if (q.key !== key) return out({ error: 'key' });
+  if (q.do === 'load' || q.do === 'store') {
+    // 同期：ドライブの1つのファイルを読み書きする。v は中身の版で、読んだ後に変わっていたら書かせない
+    const lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try {
+      const id = P.getProperty('file'); let f = null;
+      if (id) try { f = DriveApp.getFileById(id); if (f.isTrashed()) f = null; } catch (x) { return out({ error: 'drive' }); }
+      const v = f ? id + ':' + P.getProperty('v') : '';
+      if (q.do === 'load') return out({ ok: true, v: v, data: f && q.have !== v ? f.getBlob().getDataAsString('UTF-8') : '' });
+      if (q.v !== v) return out({ error: 'old' });
+      if (f) f.setContent(q.data); else { f = DriveApp.createFile('今日の記録の同期.json', q.data, 'application/json'); P.setProperty('file', f.getId()); }
+      const n = Utilities.getUuid(); P.setProperty('v', n);
+      return out({ ok: true, v: f.getId() + ':' + n });
+    } finally { lock.releaseLock(); }
+  }
   if (q.do === 'news') return out({ ok: true, feeds: q.urls.slice(0, 20).map(u => { try { const r = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); return r.getResponseCode() === 200 ? r.getContentText('UTF-8') : ''; } catch (x) { return ''; } }) });
   const main = CalendarApp.getDefaultCalendar(), tz = main.getTimeZone(), my = Session.getScriptTimeZone();
   const at = (d, t) => Utilities.parseDate(d + ' ' + t, tz, 'yyyy-MM-dd HH:mm');
@@ -63,14 +81,15 @@ function doPost(e) {
 export const script = () => SCRIPT;
 const AGAIN = 'Googleのスクリプトの画面で ready を実行してから、もう一度「つなぐ」を押してください。';
 const WHY = {
-  key: `この端末は登録されていません（別の端末か、前の合言葉で登録済み）。${AGAIN}ready が無ければ、スクリプトを貼り替えてください。`,
+  key: `この端末は登録されていません（別の端末か、前の合言葉で登録済み）。2台目なら、1台目の設定の「ほかの端末をつなぐ」を使ってください。1台目なら、${AGAIN}ready が無ければ、スクリプトを貼り替えてください。`,
   new: `まだ登録されていません。${AGAIN}`, shut: `登録の受付が終わっています。${AGAIN}`,
+  drive: 'Googleドライブの同期ファイルを開けませんでした。続く時は、Googleのスクリプトの画面で ready を実行して「つなぐ」を押してください。', old: 'ほかの端末と重なりました。',
 };
-async function call(body, url = G.url) {
+export async function call(body, url = G.url) {
   let r, t;
   try { r = await fetch(url, { method: 'POST', body: JSON.stringify({ ...body, key: G.key }), signal: AbortSignal.timeout(PLAN.timeout * 1000) }); t = await r.text(); }
   catch { throw Error('Googleにつながりませんでした。電波と、「アクセスできるユーザー」が「全員」になっているかを確かめてください。'); }
-  let o; try { o = JSON.parse(t); } catch { throw Error('Googleから予定を受け取れませんでした。スクリプトの公開（デプロイ）の設定を確かめてください。'); }
+  let o; try { o = JSON.parse(t); } catch { throw Object.assign(Error('Googleから予定を受け取れませんでした。スクリプトの公開（デプロイ）の設定を確かめてください。'), { code: 'form' }); }
   if (o.error) throw Object.assign(Error(WHY[o.error] || 'Google側でうまくいきませんでした。'), { code: o.error });
   if (!o.ok) throw Error('Google側でうまくいきませんでした。'); return o;
 }
@@ -87,7 +106,11 @@ export function sync(url = G.url) {
 }
 // 設定の「つなぐ」。Google側にまだ登録が無ければ、この端末の合言葉を登録してから予定を取る。
 // 合言葉をスクリプトに書いていた前の形でも、そのままつながる
-export async function connect(url) {
+// 1台目でコピーした「URL#合言葉」なら、その合言葉を使う（登録は要らない）
+export const split = t => { const [, url = '', key = ''] = String(t).trim().match(/^([^#]*)(?:#([0-9a-f]{36}))?$/) || []; return { url, key: goodUrl(url) ? key : '' }; };
+export async function connect(text) {
+  const { url, key } = split(text);
+  if (key) { const was = G.key; G.key = key; try { return await sync(url); } catch (e) { G.key = was; throw e; } }
   if (!G.key) { G.key = [...crypto.getRandomValues(new Uint8Array(18))].map(n => n.toString(16).padStart(2, '0')).join(''); save(); }
   try { return await sync(url); } catch (e) { if (e.code !== 'new') throw e; }
   await call({ do: 'pair' }, url);

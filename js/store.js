@@ -25,7 +25,7 @@ export const label = day => { const [y, m, d] = day.split('-').map(Number); retu
 export const hm = m => m >= 60 ? `${Math.floor(m / 60)}時間${pad(m % 60)}分` : `${m}分`;
 
 const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-const blank = () => ({ vault: 'secretary', tpl: TPL, since: today(), sessions: [], days: {}, running: null, last: {}, names: {}, goals: {}, off: [], myLines: '', backupAt: 0, mode: 'over', tasks: [], events: [], drinks: [], books: [], talk: {}, noteLog: {}, music: {}, musicApp: false });
+export const blank = () => ({ vault: 'secretary', tpl: TPL, since: today(), sessions: [], days: {}, running: null, last: {}, names: {}, goals: {}, off: [], myLines: '', backupAt: 0, mode: 'over', tasks: [], events: [], drinks: [], books: [], talk: {}, noteLog: {}, music: {}, musicApp: false });
 export const valid = s => !!s && Array.isArray(s.sessions) && s.sessions.every(x => x && typeof x.kind === 'string' && Number.isFinite(x.min) && /^\d{4}-\d\d-\d\d$/.test(x.day))
   && !!s.days && typeof s.days === 'object';
 // 新しく増えた項目は初期値で補い、形のおかしい項目は初期値に戻す
@@ -56,7 +56,11 @@ const kept = read(KEY);
 if (kept && !valid(kept)) try { localStorage.setItem(`${KEY}-broken`, localStorage.getItem(KEY)); } catch {}   // 読めない記録も消さずに取っておく
 export let S = valid(kept) ? fit(kept) : migrate();
 applyNames();
-export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } };
+let heard = () => {};
+export const onSave = f => { heard = f; };   // 保存するたびに呼ぶ（同期が使う）
+export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { return false; } heard(); return true; };
+// 同期した中身を入れる。無い項目（端末ごとのもの）は今のまま。保存できなければ何も変えない
+export function adopt(o) { const s = fit({ ...S, ...o }); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { return false; } S = s; applyNames(); return true; }
 export const replaceAll = s => { S = fit({ ...s, running: null }); applyNames(); return save(); };
 export const day = d => S.days[d] ??= {};
 export const sessionsOf = d => S.sessions.filter(s => s.day === d).sort((a, b) => (a.start || 0) - (b.start || 0));

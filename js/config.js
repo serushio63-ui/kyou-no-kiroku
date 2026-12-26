@@ -38,6 +38,8 @@ export const DAYS = {
 export const WINDOW = { dayFull: 120, petalMin: 120 };   // バラ窓：1日の花びらが満ちる分数／内側の花びら1枚ぶんの分数
 export const BACKUP = { days: 30, sessions: 10 };        // これだけ日が空き、記録がたまったら書き出しを促す
 // 予定：何日先まで見せるか／何日前まで控えるか／Googleから取り直す間隔（分）／待つ秒数／終わったことの表示数
+// 端末どうしの同期：wait=書いてから送るまで、every=開いている間の見直し、retry=失敗した後（秒）、warn=止まったと知らせるまで（時間）
+export const SYNC = { wait: 5, every: 120, retry: 600, warn: 24 };
 export const PLAN = { ahead: 30, back: 7, fresh: 10, timeout: 25, doneShown: 20 };
 // ニュース：取得元 [分野, 出どころ, RSS]。分野ごとに1本ずつ順に選ぶので、並びが流れる順になる。芸能とスポーツは取りに行かない
 // fresh=取り直す間隔（分）、max=本数、old=これより古い記事は出さない（時間）、keep=取れない時に前の控えを見せる長さ（時間）、speed=流れる速さ（1秒に何px）

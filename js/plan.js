@@ -6,6 +6,8 @@ import { $, el, button, md } from './ui.js';
 import * as g from './gcal.js';
 import { sync as syncNews } from './news.js';
 import { voice } from './sound.js';
+import * as share from './sync.js';
+import { draw as syncSet } from './features/sync.js';
 let api = {}, edit = null;   // edit = 小窓で開いているもの { type:'task'|'event', id }
 const id = () => crypto.randomUUID?.() || String(Date.now() + Math.random());
 const REPEAT = { '': 'くり返さない', day: '毎日', weekday: '平日', week: '毎週', month: '毎月' };
@@ -124,8 +126,8 @@ export function init(a) {
   $('gUrl').value = g.G.url;
   $('gCopy').onclick = async () => { try { await navigator.clipboard.writeText(g.script()); $('gMsg').textContent = 'コピーしました。'; } catch { $('gMsg').textContent = 'コピーできませんでした。'; } };
   $('gOn').onclick = async () => {
-    const u = $('gUrl').value.trim(); if (!g.goodUrl(u)) { $('gMsg').textContent = 'https://script.google.com/ で始まり、/exec で終わるURLを貼ってください。'; return; }
-    $('gMsg').textContent = 'つないでいます…'; try { await g.connect(u); $('gMsg').textContent = `つながりました。${g.G.events.length}件の予定を受け取りました。`; const m = $('gMsg').textContent, now = () => $('gMsg').textContent === m; syncNews().then(() => { if (now()) $('gMsg').textContent = `${m}ニュースも届いています。`; }, () => { if (now()) $('gMsg').textContent = `${m}ニュースはまだ受け取れません。「ニュースを出すには」を見てください。`; }); } catch (e) { $('gMsg').textContent = e.message; }
+    const u = $('gUrl').value.trim(); if (!g.goodUrl(g.split(u).url)) { $('gMsg').textContent = 'https://script.google.com/ で始まり、/exec で終わるURLを貼ってください。'; return; }
+    $('gMsg').textContent = 'つないでいます…'; try { await g.connect(u); $('gUrl').value = g.G.url; share.forget().then(share.now).then(syncSet); $('gMsg').textContent = `つながりました。${g.G.events.length}件の予定を受け取りました。`; const m = $('gMsg').textContent, now = () => $('gMsg').textContent === m; syncNews().then(() => { if (now()) $('gMsg').textContent = `${m}ニュースも届いています。`; }, () => { if (now()) $('gMsg').textContent = `${m}ニュースはまだ受け取れません。「スクリプトを新しくするには」を見てください。`; }); } catch (e) { $('gMsg').textContent = e.message; }
   };
-  $('gOff').onclick = () => { if (!confirm('連携をやめますか？ Googleカレンダーの予定は消えません。もう一度つなぐ時は、Googleのスクリプトで ready の実行が要ります。')) return; g.disconnect(); $('gUrl').value = ''; $('gMsg').textContent = '連携をやめました。Google側のスクリプトも、使わなければ削除してください。'; };
+  $('gOff').onclick = () => { if (!confirm('連携をやめますか？ この端末の予定の表示・ニュース・同期が止まります。Googleカレンダーの予定と、ドライブの同期ファイルは消えません。もう一度つなぐ時は、Googleのスクリプトで ready の実行が要ります。')) return; g.disconnect(); share.forget(); syncSet(); $('gUrl').value = ''; $('gMsg').textContent = '連携をやめました。Google側のスクリプトも、使わなければ削除してください。'; };
 }

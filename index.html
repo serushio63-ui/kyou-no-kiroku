@@ -139,8 +139,10 @@
   <label class="block">保存先（{Y}=年、{D}=日付）<input id="tpl" type="text" autocomplete="off"></label>
   <div class="toggles"><label><span>上書きせず、追記で送る<small>ノートに自分で書いた文を消さず、最後に新しい分だけを書き足す。ノート上部の合計時間などは、最初に送った時のまま</small></span><input id="mode" type="checkbox"></label></div>
   <p class="msg">Obsidianに Advanced URI プラグインが必要です。</p>
+  <h2>ほかの端末と合わせる</h2>
+  <div id="syncSet"></div>
   <h2 id="gSet">Googleカレンダー</h2>
-  <p class="msg">あなたのGoogleに小さな受け渡し役を置いて、予定を見たり足したりします。最初の1回だけ準備が要ります。パソコンのほうが楽です。</p>
+  <p class="msg">あなたのGoogleに小さな受け渡し役を置いて、予定を見たり足したり、ほかの端末と記録を合わせたりします。最初の1回だけ準備が要ります。パソコンのほうが楽です。</p>
   <details><summary>準備のしかた</summary>
     <ol class="steps">
       <li>下の「スクリプトをコピー」を押す。パソコンで進めるなら、自分宛てのメモなどで送る。</li>
@@ -151,12 +153,12 @@
       <li>「次のユーザーとして実行」は自分、「アクセスできるユーザー」は「全員」にして「デプロイ」。</li>
       <li>「ウェブアプリ」のURLをコピーして、「ready」の実行から60分以内に、下に貼って「つなぐ」を押す。過ぎたら、もう一度「ready」を実行する。</li>
     </ol>
-    <p class="msg">「全員」にしても、予定を読めるのは最初につないだこの端末だけです（合言葉は自動で作り、登録します）。つなぎ終わるまで、URLは人に見せないでください。</p>
+    <p class="msg">「全員」にしても、予定や記録を読めるのは、最初につないだこの端末と、ここから「ほかの端末をつなぐ」でつないだ端末だけです（合言葉は自動で作り、登録します）。つなぎ終わるまで、URLは人に見せないでください。</p>
   </details>
-  <details><summary>ニュースを出すには（前からつないでいる場合）</summary>
+  <details><summary>スクリプトを新しくするには（ニュースや同期を使う時）</summary>
     <ol class="steps">
       <li>下の「スクリプトをコピー」を押し、<a href="https://script.google.com/home" target="_blank" rel="noopener">script.google.com</a> で前に作ったプロジェクトを開いて、中身を全部貼り替えて保存する。</li>
-      <li>上の関数の欄が「ready」なのを見て「実行」を押し、外部への接続を承認する。</li>
+      <li>上の関数の欄が「ready」なのを見て「実行」を押し、外部への接続とGoogleドライブの利用を承認する。ドライブは、同期のファイル1つを置くためだけに使います。</li>
       <li>「デプロイ」→「デプロイを管理」→ 鉛筆 → バージョンを「新バージョン」にして「デプロイ」。URLは変わりません。</li>
       <li>60分以内にこの画面に戻り、「つなぐ」を押す。</li>
     </ol>
@@ -166,7 +168,7 @@
   <div class="two"><button id="gOn" class="ghost" type="button">つなぐ</button><button id="gOff" class="text" type="button">連携をやめる</button></div>
   <p id="gMsg" class="msg" role="status"></p>
   <h2>バックアップ</h2>
-  <p class="msg">記録はこのiPhoneの中だけにあります。</p>
+  <p class="msg">記録はこの端末の中と、同期を使う時はあなたのGoogleドライブにあります。</p>
   <div class="two"><button id="bkOut" class="ghost" type="button">書き出す</button><label class="ghost file">読み込む<input id="bkIn" type="file" accept=".json,application/json"></label></div>
   <p class="msg" id="bkMsg" role="status"></p>
 </section>

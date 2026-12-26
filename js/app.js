@@ -17,6 +17,8 @@ import * as clips from './clips.js';
 import * as plan from './plan.js';
 import * as rose from './rose.js';
 import * as diary from './diary.js';
+import * as sync from './sync.js';
+import { draw as syncSet } from './features/sync.js';
 
 const S = () => st.S;
 let drawn = '', view = 'home', kind = KINDS[S().last.kind]?.start ? S().last.kind : Object.keys(KINDS).find(k => KINDS[k].start), cur = today(), lock = null, reached = false, settle;
@@ -288,10 +290,10 @@ function settings() {
     h.append(g, '時間'); row.append(el('i'), n, h); return row;
   }));
   sound.show(); clips.setup(); { const more = run('setup', api); $('musicSet').replaceChildren(...(more.length ? [el('h2', '', '音楽'), ...more] : [])); }
-  $('myLines').value = S().myLines;
+  $('myLines').value = S().myLines; $('vault').value = S().vault; $('tpl').value = S().tpl; syncSet();
   $('features').replaceChildren(...ALL.map(f => {
     const l = el('label'), c = el('input'), t = el('span', '', f.name); c.type = 'checkbox'; c.checked = on(f); t.append(el('small', '', f.note));
-    c.onchange = () => { S().off = S().off.filter(x => x !== f.id); if (!c.checked) S().off.push(f.id); st.save(); run('home', today(), api); if (f.setup) settings(); }; l.append(t, c); return l;
+    c.onchange = () => { S().off = S().off.filter(x => x !== f.id); if (!c.checked) S().off.push(f.id); st.save(); run('home', today(), api); if (f.setup) settings(); if (f.id === 'sync') { syncSet(); sync.now(); } }; l.append(t, c); return l;
   }));
 }
 $('myLines').oninput = () => { S().myLines = $('myLines').value; st.save(); };
@@ -318,9 +320,9 @@ $('bkIn').onchange = async e => {
   try {
     const b = await readJson(e.target); if (!b) return;
     if (!st.valid(b)) throw 0;
-    if (!confirm('いまの記録を、バックアップの内容で置き換えますか？')) return;
-    if (!st.replaceAll(b)) throw 0;
-    $('vault').value = S().vault; $('tpl').value = S().tpl; settings(); $('bkMsg').textContent = '読み込みました。';
+    if (!confirm(sync.on() ? 'バックアップを読み込みますか？ 同期しているので、置き換えではなく、同期ずみの記録と合わさります。' : 'いまの記録を、バックアップの内容で置き換えますか？')) return;
+    if (!st.replaceAll(b)) throw 0; await sync.forget();
+    settings(); $('bkMsg').textContent = '読み込みました。';
   } catch { $('bkMsg').textContent = '読み込めませんでした。書き出したファイルを選んでください。'; }
 };
 
@@ -365,4 +367,9 @@ strip(); addEventListener('resize', strip); addEventListener('pageshow', turned)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) turned(); });
 st.save(); sound.init(); movie.init(); await ch.load(); await clips.init();
 S().running ? openTimer() : go('home');
+// 同期でほかの端末の記録が入った時、いまの画面を描き直す
+sync.init(() => {
+  if (view === 'home') home(); else if (view === 'plan') plan.show(); else if (view === 'review') rv.render(); else if (view === 'setup') settings();
+  else if (view === 'log') { const m = $('msg').textContent; logView(); $('msg').textContent = m; }
+});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
