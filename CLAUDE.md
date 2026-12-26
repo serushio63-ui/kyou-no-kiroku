@@ -11,6 +11,8 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | かすみの服装（季節の割り当て、選ぶ小窓、カットイン） | `js/looks/kasumi.js`。服の絵は着せ替えファイルの `outfits`（`id,name,faces,figure`。右の立ち絵はいつも全身で、`figure` を持つ制服と怪盗服だけ。左の顔は服装で変わる）、カットインは `cuts`（`start,goal,done`）、作業中の絵は `timer`、記録できた時の決め絵は `clear`（どちらも無ければ立ち絵） |
 | 持ちこみの見た目（名前・せりふ・絵を着せ替えファイルから受け取る） | `js/looks/own.js`（ファイルの形は先頭の説明）と `css/own.css`。中の言葉や絵を変えるのは、リポジトリではなく着せ替えファイルのほう |
 | BGMと声（場面、鳴らし方、設定） | `js/sound.js` の `BGM` と `VOICE`。音声ファイルは端末にだけ置く |
+| 音楽を流してはじめる（リンクの設定、開き方） | `js/features/music.js`。最初に開く所は `js/config.js` の `MUSIC` |
+| Xを見るボタン（出す場面、開き先） | `js/features/x.js` と `js/config.js` の `X_LINK`。タイマー中は、ひと休みの間も出さない（利用者の希望） |
 | 作業中の動画 | `js/movie.js`。動画ファイルも端末にだけ置く |
 | 朝・昼・夕方の街の色（かすみ） | `css/kasumi.css` の `--sky`。時間の区切りは `js/looks/kasumi.js` の `home()` |
 | 横画面 | `css/style.css` と `css/kasumi.css` の末尾の `orientation:landscape` |

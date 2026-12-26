@@ -3,7 +3,9 @@
 //   lines(d)    ホームの挨拶に混ぜる、せりふの key の配列
 //   special(d)  特別な日のせりふの key（優先して出る）
 //   tap()       触った時のせりふの key
-//   chips(d, api)   ホームの小さなボタン [{ text, act }]
+//   chips(d, api)   ホームの小さなボタン [{ text, act, href }]
+//   ready(k, api)   はじめる窓に足す要素（k=種類）
+//   setup(api)      設定の「音楽」に足す要素
 //   home(d, api)    ホームを描いた後の飾りつけ（オフの時は off() が呼ばれる）
 //   review(o, api)  ふりかえりの下に足す要素。o = { days, unit, today }
 //   write(d, api)   きろくの日記欄の上に足す要素
@@ -11,7 +13,7 @@
 //   leave()     別の画面へ移る時
 //   noted(d)    その日の日記が変わった時（1文字ごとに呼ばれるので軽く）
 //   done(before, after)  記録した直後のひと言。before/after は合計の分数
-// api = { go, start(kind, title, goal), openDay(d), redraw(), note(d, text) 日記を入れ替える, told(d, key, text) 終わったことを伝える }
+// api = { go, start(kind, title, goal), begin(music) はじめる窓の中身で始める, openDay(d), redraw(), note(d, text) 日記を入れ替える, told(d, key, text) 終わったことを伝える }
 import { S } from '../store.js';
 import news from './news.js';
 import season from './season.js';
@@ -29,8 +31,10 @@ import backup from './backup.js';
 import talk from './talk.js';
 import mood from './mood.js';
 import keep from './keep.js';
+import music from './music.js';
+import x from './x.js';
 
-export const ALL = [news, season, talk, mood, keep, plan, again, goals, highlights, rosewindow, bond, past, exporter, material, quiet, backup];
+export const ALL = [news, season, talk, mood, keep, plan, again, goals, highlights, rosewindow, bond, past, exporter, material, music, x, quiet, backup];
 export const on = f => !S.off.includes(f.id);
 // 1つが失敗しても、ほかの機能と本体は止めない
 export function run(hook, ...args) {

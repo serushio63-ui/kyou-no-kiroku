@@ -25,13 +25,13 @@ export const label = day => { const [y, m, d] = day.split('-').map(Number); retu
 export const hm = m => m >= 60 ? `${Math.floor(m / 60)}時間${pad(m % 60)}分` : `${m}分`;
 
 const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-const blank = () => ({ vault: 'secretary', tpl: TPL, since: today(), sessions: [], days: {}, running: null, last: {}, names: {}, goals: {}, off: [], myLines: '', backupAt: 0, mode: 'over', tasks: [], events: [], talk: {}, noteLog: {} });
+const blank = () => ({ vault: 'secretary', tpl: TPL, since: today(), sessions: [], days: {}, running: null, last: {}, names: {}, goals: {}, off: [], myLines: '', backupAt: 0, mode: 'over', tasks: [], events: [], talk: {}, noteLog: {}, music: {}, musicApp: false });
 export const valid = s => !!s && Array.isArray(s.sessions) && s.sessions.every(x => x && typeof x.kind === 'string' && Number.isFinite(x.min) && /^\d{4}-\d\d-\d\d$/.test(x.day))
   && !!s.days && typeof s.days === 'object';
 // 新しく増えた項目は初期値で補い、形のおかしい項目は初期値に戻す
 function fit(s) {
   const b = blank(), o = { ...b, ...s };
-  for (const k of ['names', 'goals', 'last', 'talk', 'noteLog']) if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = b[k];
+  for (const k of ['names', 'goals', 'last', 'talk', 'noteLog', 'music']) if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = b[k];
   if (!Array.isArray(o.off)) o.off = []; for (const k of ['tasks', 'events']) o[k] = Array.isArray(o[k]) ? o[k].filter(x => x && typeof x.id === 'string' && typeof x.title === 'string') : [];
   if (typeof o.myLines !== 'string') o.myLines = '';
   return o;

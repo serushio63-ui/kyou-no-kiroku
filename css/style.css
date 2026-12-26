@@ -167,6 +167,7 @@ html:has(#talk[open]){overflow:hidden}#talk{--card:#141b4a}.two-lines,#parsed{di
 #talk .cues{max-height:calc(var(--vh,100dvh)*.22);overflow-y:auto;overscroll-behavior:contain}.cues button{border-radius:14px;font-size:14px}.choice .all{border-style:dashed}
 /* 文字盤で狭い時：質問・入力・ボタンだけにする */
 #talk.tight{padding-top:6px}#talk.tight header{position:absolute;right:18px;top:2px;z-index:2}#talk.tight :is(#tkDay,#tkSkip){display:none}#talk.tight #tkQ{margin:6px 40px 6px 0;font-size:15px;line-height:1.4}#talk.tight textarea{min-height:58px;height:58px;padding-block:6px}#talk.tight .tagpick{display:flex;flex-direction:column;gap:6px}#talk.tight .tagpick .fields{order:-1}#talk.tight .tagpick>*{margin:0}#talk.tight .tagpick .choice{flex:none}#talk.tight .two{padding:5px 18px 6px;margin-top:4px}#talk.tight .two button{min-height:44px}
+#beginMore>*{margin-top:8px}
 #logTop:not(:empty){margin-top:14px}#logTop .wide{margin-top:0}.kept .past{margin-top:0}
 /* 目標・過去の今日・設定 */
 .rows .meter{flex-wrap:wrap;padding:10px 0}.meter .track{flex:none;width:100%;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--c) calc(var(--g)*100%),rgb(174 205 255/.14) 0)}

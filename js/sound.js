@@ -1,6 +1,7 @@
 // 音：利用者が選んだ音声ファイルを、BGMと場面ごとの声として鳴らす。ファイルは端末の中（IndexedDB）だけに置き、リポジトリにもバックアップにも入れない。
 // 場面を足す時は VOICE に1行（key は say() に渡しているせりふの key）。設定は localStorage の kiroku-sound。
 import { $, el, button } from './ui.js';
+import { S } from './store.js';
 import { LOOK } from './looks/index.js';
 const BGM = { home: 'ホーム', timer: 'タイマー中' };
 const VOICE = { tap: '話しかけた時', start: '始めた時', pause: 'ひと休みの時', goal: 'めやすの時間', done: '記録できた時', taskDone: 'やることを終えた時', wake: '起きた時', sleep: '寝る時' };
@@ -28,9 +29,9 @@ function track() {
   const f = list[turn % list.length]; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(new Blob([f.buf], { type: f.type }));
   player.loop = list.length === 1; player.src = url; player.play().catch(() => {});
 }
-// いまの場面に合うBGMにする。同じ曲なら続ける
+// いまの場面に合うBGMにする。音楽アプリと一緒に始めたら、次にふつうに始めるまでBGMは鳴らさない。同じ曲なら続ける
 function bgm() {
-  const want = set.on && !document.hidden && has(`bgm-${scene}`) ? scene : '';
+  const want = set.on && !S.last.music && !document.hidden && has(`bgm-${scene}`) ? scene : '';
   if (!want) { playing = ''; player?.pause(); return; }
   if (!ctx) return;
   if (want !== playing) { playing = want; turn = 0; track(); } else if (player.paused) player.play().catch(() => {});

@@ -76,7 +76,7 @@ function tiles(d) {
     const b = document.createElement('button'), t = document.createElement('b'), n = st.total(d, k);
     b.type = 'button'; b.dataset.k = k; b.style.setProperty('--kc', o.color); b.setAttribute('aria-label', `${o.name}をはじめる。今日は${hm(n)}`);
     t.textContent = clock2(n); b.append(o.name, t);
-    b.onclick = () => { setKind(k); $('bHead').textContent = o.name; recent(k); $('begin').showModal(); $('start').focus(); };
+    b.onclick = () => { setKind(k); $('bHead').textContent = o.name; recent(k); $('beginMore').replaceChildren(...run('ready', k, api)); $('begin').showModal(); $('start').focus(); };
     return b;
   }));
 }
@@ -115,7 +115,7 @@ function home() {
   const stamp = (key, line) => () => { st.day(d)[key] = st.clock(Date.now()); st.save(); home(); const [p] = say(line); ch.pose(p, 'nod'); };
   if (!x.wake && h >= 4 && h < 12) chip('いま起きた', stamp('wake', 'wake'));
   if (!x.sleep && (h >= 21 || h < 4)) chip('もう寝る', stamp('sleep', 'sleep'));
-  for (const c of run('chips', d, api)) chip(c.text, c.act);
+  for (const c of run('chips', d, api)) chip(c.text, c.act, c.href);
   const y = shift(d, -1);
   for (const [day, name] of [[y, `${dayName(y, '昨日')}の分を送る`], [d, `${dayName(d, '今日')}の分を送る`]])
     if (unsent(day) && (day === y || h >= 21 || h < 4)) chip(name, () => { sent(day); setTimeout(home, 800); }, target(day).url);
@@ -133,9 +133,10 @@ const elapsed = r => (r.pausedAt || Date.now()) - r.start - r.paused;
 async function awake(on) {
   try { if (on && !lock) { lock = await navigator.wakeLock?.request('screen') || null; lock?.addEventListener('release', () => { lock = null; }); } else if (!on) { await lock?.release(); lock = null; } } catch { lock = null; }
 }
-$('start').onclick = () => { $('begin').close(); begin(kind, $('title').value.trim(), $('goal').value); };
-function begin(kind, title, goal = 0) {
-  Object.assign(S().last, { kind, [kind]: title, goal });
+const ready = music => { $('begin').close(); begin(kind, $('title').value.trim(), $('goal').value, music); };
+$('start').onclick = () => ready(false);
+function begin(kind, title, goal = 0, music = false) {
+  Object.assign(S().last, { kind, [kind]: title, goal, music });
   S().running = { kind, title, start: Date.now(), paused: 0, pausedAt: 0, goal: Number(goal) || 0 };
   st.save(); reached = false; openTimer(); say('start', 'tLine'); LOOK.art?.flash('start');
 }
@@ -147,7 +148,7 @@ function told(d, key, text) {
   else if (view === 'log' && d === cur) { $('msg').textContent = text; $('send').scrollIntoView({ block: 'center' }); }
 }
 const FULL = '保存できませんでした。端末の空き容量を確かめてください。';
-const api = { go, note: putNote, told, start: begin, openDay: d => { go('log'); cur = d; logView(); }, redraw: () => { if (view === 'home') home(); else if (view === 'plan' && !$('item').open) plan.show(); } };
+const api = { go, note: putNote, told, start: (k, t, g) => begin(k, t, g), begin: ready, openDay: d => { go('log'); cur = d; logView(); }, redraw: () => { if (view === 'home') home(); else if (view === 'plan' && !$('item').open) plan.show(); } };
 function openTimer() {
   const r = S().running; setKind(r.kind); go('timer');
   $('tKind').textContent = r.title || KINDS[r.kind].name;
@@ -278,11 +279,11 @@ function settings() {
     g.oninput = () => { S().goals[k] = Math.max(0, Math.round(Number(g.value) * 60) || 0); st.save(); };
     h.append(g, '時間'); row.append(el('i'), n, h); return row;
   }));
-  sound.show();
+  sound.show(); { const more = run('setup', api); $('musicSet').replaceChildren(...(more.length ? [el('h2', '', '音楽'), ...more] : [])); }
   $('myLines').value = S().myLines;
   $('features').replaceChildren(...ALL.map(f => {
     const l = el('label'), c = el('input'), t = el('span', '', f.name); c.type = 'checkbox'; c.checked = on(f); t.append(el('small', '', f.note));
-    c.onchange = () => { S().off = S().off.filter(x => x !== f.id); if (!c.checked) S().off.push(f.id); st.save(); run('home', today(), api); }; l.append(t, c); return l;
+    c.onchange = () => { S().off = S().off.filter(x => x !== f.id); if (!c.checked) S().off.push(f.id); st.save(); run('home', today(), api); if (f.setup) settings(); }; l.append(t, c); return l;
   }));
 }
 $('myLines').oninput = () => { S().myLines = $('myLines').value; st.save(); };

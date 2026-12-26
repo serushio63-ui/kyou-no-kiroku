@@ -66,5 +66,7 @@ export const TAGS = {
 };
 // 日記の前の文：1日に控える数／控えを持つ日数／これだけ文字が減ったら控える／手が止まったとみなす長さ（ミリ秒）
 export const NOTE_LOG = { each: 6, days: 14, lost: 20, pause: 3000 };
+export const MUSIC = 'https://music.youtube.com/';        // 音楽のリンクを決めていない種類で開く所
+export const X_LINK = 'twitter://timeline';               // Xのアプリのタイムライン（アプリが要る）
 export const REVIEW_PATH = 'diary/review/{Y}/{P}.md';     // ふりかえりの保存先。{Y}=年、{P}=期間
 export const RECENT_TITLES = 6;                           // はじめる窓に出す、最近の題名の数
