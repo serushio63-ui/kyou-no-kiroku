@@ -13,6 +13,7 @@ import { $, el, button, clock2 } from './ui.js';
 import { LOOK, LOOKS, wear } from './looks/index.js';
 import * as sound from './sound.js';
 import * as movie from './movie.js';
+import * as clips from './clips.js';
 import * as plan from './plan.js';
 import * as rose from './rose.js';
 import * as diary from './diary.js';
@@ -22,8 +23,9 @@ let drawn = '', view = 'home', kind = KINDS[S().last.kind]?.start ? S().last.kin
 
 function say(k, where = 'line') {
   const [f, text, p, once] = pick(...[k].flat());
-  $(where).textContent = text; ch.face(f); sound.voice(k); return [p, once];
+  $(where).textContent = text; ch.face(f); clips.talk(text); sound.voice(k).then(s => s && clips.talk(text, s * 1000)); return [p, once];
 }
+const cutIn = k => { if (!clips.flash(k)) LOOK.art?.flash(k); };   // 動画のカットインがあれば、絵のほうは出さない
 function rest() { ch.pose(); ch.face(mood() === 'late' ? 'sleepy' : 'calm'); }
 // ホームの挨拶：時間帯のせりふに、月・天気・続いた日数のせりふを混ぜる
 function greeting() {
@@ -140,7 +142,7 @@ $('start').onclick = () => ready(false);
 function begin(kind, title, goal = 0, music = false) {
   Object.assign(S().last, { kind, [kind]: title, goal, music });
   S().running = { kind, title, start: Date.now(), paused: 0, pausedAt: 0, goal: Number(goal) || 0 };
-  st.save(); reached = false; openTimer(); say('start', 'tLine'); LOOK.art?.flash('start');
+  st.save(); reached = false; openTimer(); say('start', 'tLine'); cutIn('start');
 }
 // 日記を入れ替える（機能から）。開いている日なら、欄と送る中身も合わせる
 function putNote(d, text) { st.day(d).note = text; const ok = st.save(); if (view === 'log' && d === cur) { $('note').value = text; refresh(); if (!ok) $('msg').textContent = FULL; } return ok; }
@@ -164,7 +166,7 @@ function tick() {
   const e = elapsed(r), s = Math.max(0, Math.floor(e / 1000)), two = n => String(n).padStart(2, '0');
   $('tTime').textContent = s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
   rose.light(e); LOOK.art?.tick?.(e, $('tTime').textContent, r.goal);
-  if (r.goal && !reached && e >= r.goal * 60000) { reached = true; say('goal', 'tLine'); LOOK.art?.flash('goal'); }
+  if (r.goal && !reached && e >= r.goal * 60000) { reached = true; say('goal', 'tLine'); cutIn('goal'); }
 }
 setInterval(tick, 500);
 $('pause').onclick = () => {
@@ -193,7 +195,7 @@ $('fin').onclose = () => {
   const kept = v === 'save' && min && !o.id ? S().sessions.at(-1) : null;
   if (o.manual) { logView(); if (kept) run('saved', kept, api); return; }
   S().running = null; st.save(); awake(false); document.body.classList.remove('paused'); go('home');
-  if (v === 'save' && min) { const l = run('done', before, sum()); say('done'); if (l.length) { $('line').textContent = l[1]; ch.face(l[0]); } ch.pose('normal', 'hop'); ch.cheer($('line').textContent); LOOK.art?.flash('done'); run('saved', kept, api); }
+  if (v === 'save' && min) { const l = run('done', before, sum()); say('done'); if (l.length) { $('line').textContent = l[1]; ch.face(l[0]); } ch.pose('normal', 'hop'); ch.cheer($('line').textContent); cutIn('done'); run('saved', kept, api); }
 };
 
 /* ---- きろく ---- */
@@ -282,7 +284,7 @@ function settings() {
     g.oninput = () => { S().goals[k] = Math.max(0, Math.round(Number(g.value) * 60) || 0); st.save(); };
     h.append(g, '時間'); row.append(el('i'), n, h); return row;
   }));
-  sound.show(); { const more = run('setup', api); $('musicSet').replaceChildren(...(more.length ? [el('h2', '', '音楽'), ...more] : [])); }
+  sound.show(); clips.setup(); { const more = run('setup', api); $('musicSet').replaceChildren(...(more.length ? [el('h2', '', '音楽'), ...more] : [])); }
   $('myLines').value = S().myLines;
   $('features').replaceChildren(...ALL.map(f => {
     const l = el('label'), c = el('input'), t = el('span', '', f.name); c.type = 'checkbox'; c.checked = on(f); t.append(el('small', '', f.note));
@@ -297,10 +299,10 @@ $('pack').onchange = async e => {
   try {
     const p = await readJson(e.target); if (!p) return;
     if (!ch.checkPack(p)) throw 0;
-    await ch.install(p); navigator.storage?.persist?.(); $('packMsg').textContent = '着せ替えました。';
+    await ch.install(p); clips.refresh(); navigator.storage?.persist?.(); $('packMsg').textContent = '着せ替えました。';
   } catch { $('packMsg').textContent = '読み込めませんでした。着せ替えファイル（.json）を選んでください。'; }
 };
-$('packReset').onclick = async () => { if (confirm('着せ替えを外しますか？ もう一度使うには、ファイルを読み込み直します。')) { await ch.reset(); $('packMsg').textContent = '外しました。'; } };
+$('packReset').onclick = async () => { if (confirm('着せ替えを外しますか？ もう一度使うには、ファイルを読み込み直します。')) { await ch.reset(); clips.refresh(); $('packMsg').textContent = '外しました。'; } };
 $('bkOut').onclick = async () => {
   const f = new File([JSON.stringify(S())], `kiroku-${today()}.json`, { type: 'application/json' });
   try {
@@ -358,6 +360,6 @@ const reframe = () => {
 let reframing = []; const turned = () => { reframing.forEach(clearTimeout); reframing = [0, 60, 200, 500, 1000].map(t => setTimeout(reframe, t)); };
 strip(); addEventListener('resize', strip); addEventListener('pageshow', turned); addEventListener('orientationchange', turned); matchMedia('(orientation:landscape)').addEventListener('change', turned);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) turned(); });
-st.save(); sound.init(); movie.init(); await ch.load();
+st.save(); sound.init(); movie.init(); await ch.load(); await clips.init();
 S().running ? openTimer() : go('home');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

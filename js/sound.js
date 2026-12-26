@@ -43,7 +43,7 @@ export async function voice(keys) {
   try {
     await ctx.resume(); f.sound ||= await ctx.decodeAudioData(f.buf.slice(0)); if (Date.now() - t > 1500 || document.hidden) return;   // 遅れた声は鳴らさない
     try { speaking?.stop(); } catch {}
-    speaking = ctx.createBufferSource(); speaking.buffer = f.sound; speaking.connect(voiceGain); speaking.start();
+    speaking = ctx.createBufferSource(); speaking.buffer = f.sound; speaking.connect(voiceGain); speaking.start(); return f.sound.duration;
   } catch {}
 }
 export const hush = () => { try { speaking?.stop(); } catch {} };
@@ -64,6 +64,13 @@ async function add(k, input) {
     try { await tx('readwrite', s => s.put(next.map(({ name, type, buf }) => ({ name, type, buf })), slot(k))); files[k] = next; navigator.storage?.persist?.(); } catch { say('保存できませんでした。iPhoneの空き容量を確かめてください。'); return; }
   }
   say(bad ? `${bad}件は読み込めませんでした。40MBまでの mp3・m4a・wav を選んでください。` : good.length ? '入れました。' : ''); if (k === `bgm-${playing}`) playing = ''; show(); bgm();
+}
+// まとめて読み込む時の声（clips.js から）。同じ名前のものは入れ替える
+export async function addVoice(k, f) {
+  if (!VOICE[k] || f.size > MAX) return false;
+  const buf = await f.arrayBuffer(); await ready().decodeAudioData(buf.slice(0));
+  const next = [...(files[k] || []).filter(o => o.name !== f.name), { name: f.name, type: f.type || 'audio/mpeg', buf }];
+  await tx('readwrite', s => s.put(next.map(({ name, type, buf }) => ({ name, type, buf })), slot(k))); files[k] = next; show(); return true;
 }
 async function clear(k, name) {
   if (!confirm(`「${name}」の音を外しますか？`)) return;

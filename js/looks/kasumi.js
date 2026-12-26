@@ -49,6 +49,7 @@ const talk = (line, withBust) => { const t = el('div', 'talk'), box = el('div', 
 
 const art = {
   cards: null,
+  bust: () => bust,   // 左の顔の置き場所。clips.js が動画を重ねる
   check(p, isImg) { const n = p.figure?.size; return isImg(p.bg) && isImg(p.figure?.src) && Array.isArray(n) && n.length === 2 && n.every(v => Number.isFinite(v) && v > 0) && isImg(p.cutin) && PIC.every(k => isImg(p.faces?.[k])) && (!p.cards || Array.isArray(p.cards) && p.cards.length === 12 && p.cards.every(isImg)) && (!p.cuts || Object.values(p.cuts).every(isImg)) && (!p.timer || isImg(p.timer.src)) && (!p.clear || isImg(p.clear.src))
     && (!p.outfits || Array.isArray(p.outfits) && p.outfits.every(o => typeof o?.id === 'string' && typeof o.name === 'string' && isImg(o.faces?.normal) && Object.values(o.faces).every(isImg) && (!o.figure || isImg(o.figure.src) && Array.isArray(o.figure.size) && o.figure.size.length === 2 && o.figure.size.every(v => v > 0)))); },
   draw(p) {

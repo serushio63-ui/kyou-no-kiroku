@@ -68,6 +68,9 @@ body.wide #chara{top:auto;bottom:calc(var(--dock,200px) - 22px);height:min(66dvh
 .tiles button:active{background:none;translate:10px 0}.tiles button:active::after{background:#333}
 body .dock:has(#quick:empty) .tiles{bottom:calc(100% + 20px)}   /* 名札に掛からないように */
 @media (orientation:portrait){body .dock:has(.xlink) .tiles{bottom:calc(100% + 17px)}}@media (orientation:portrait) and (max-height:700px){body .dock:has(.xlink) .tiles{bottom:calc(100% + 7px)}.quick:has(.xlink){translate:0 9px}body[data-news] #hMoon{display:none}}   /* Xのアイコンに掛からないように */
+/* 動く絵（clips.js）：左の顔は絵の上に動画を重ね、カットインは画面いっぱいの帯で見せる */
+.bust.under{visibility:hidden}.bust.live{object-position:50% 20%}.bust.live+.say{margin-left:84px;padding-left:50px}
+#clipCut{position:fixed;z-index:61;inset:0;display:grid;place-items:center;overflow:hidden;background:rgb(0 0 0/.72)}#clipCut video{display:block;width:100%;max-height:100%;object-fit:cover;border:solid #fff;border-width:6px 0;clip-path:polygon(0 5%,100% 0,100% 95%,0 100%)}
 /* 会話の窓 */
 .talk{position:relative;min-height:112px;display:flex;align-items:flex-end}
 .bust{position:absolute;z-index:1;left:0;bottom:4px;width:126px;height:126px;object-fit:cover;object-position:50% 0;clip-path:polygon(0 0,100% 0,100% 84%,72% 100%,0 100%)}   /* 頭は切らず、服の下だけを斜めに落とす */
