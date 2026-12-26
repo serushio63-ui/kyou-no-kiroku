@@ -25,7 +25,7 @@ export const label = day => { const [y, m, d] = day.split('-').map(Number); retu
 export const hm = m => m >= 60 ? `${Math.floor(m / 60)}時間${pad(m % 60)}分` : `${m}分`;
 
 const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-const blank = () => ({ vault: 'secretary', tpl: TPL, since: today(), sessions: [], days: {}, running: null, last: {}, names: {}, goals: {}, off: [], myLines: '', backupAt: 0, mode: 'over', tasks: [], events: [], talk: {}, noteLog: {}, music: {}, musicApp: false });
+const blank = () => ({ vault: 'secretary', tpl: TPL, since: today(), sessions: [], days: {}, running: null, last: {}, names: {}, goals: {}, off: [], myLines: '', backupAt: 0, mode: 'over', tasks: [], events: [], drinks: [], talk: {}, noteLog: {}, music: {}, musicApp: false });
 export const valid = s => !!s && Array.isArray(s.sessions) && s.sessions.every(x => x && typeof x.kind === 'string' && Number.isFinite(x.min) && /^\d{4}-\d\d-\d\d$/.test(x.day))
   && !!s.days && typeof s.days === 'object';
 // 新しく増えた項目は初期値で補い、形のおかしい項目は初期値に戻す
@@ -33,6 +33,7 @@ function fit(s) {
   const b = blank(), o = { ...b, ...s };
   for (const k of ['names', 'goals', 'last', 'talk', 'noteLog', 'music']) if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = b[k];
   if (!Array.isArray(o.off)) o.off = []; for (const k of ['tasks', 'events']) o[k] = Array.isArray(o[k]) ? o[k].filter(x => x && typeof x.id === 'string' && typeof x.title === 'string') : [];
+  o.drinks = Array.isArray(o.drinks) ? o.drinks.filter(x => x && typeof x.id === 'string' && typeof x.name === 'string' && /^\d{4}-\d\d-\d\d$/.test(x.day)).map(x => ({ ...x, who: Array.isArray(x.who) ? x.who.map(String) : [], file: typeof x.file === 'string' ? x.file : '' })) : [];
   if (typeof o.myLines !== 'string') o.myLines = '';
   return o;
 }
@@ -59,7 +60,7 @@ export const replaceAll = s => { S = fit({ ...s, running: null }); applyNames();
 export const day = d => S.days[d] ??= {};
 export const sessionsOf = d => S.sessions.filter(s => s.day === d).sort((a, b) => (a.start || 0) - (b.start || 0));
 export const total = (d, kind) => sessionsOf(d).reduce((n, s) => n + (!kind || s.kind === kind ? s.min : 0), 0);
-export const hasData = d => { const x = S.days[d]; return S.sessions.some(s => s.day === d) || !!x && !!(x.wake || x.sleep || x.note?.trim() || x.photos?.length); };
+export const hasData = d => { const x = S.days[d]; return S.sessions.some(s => s.day === d) || S.drinks.some(x => x.day === d) || !!x && !!(x.wake || x.sleep || x.note?.trim() || x.photos?.length); };
 export function addSession(s) { S.sessions.push({ id: crypto.randomUUID?.() || String(Date.now() + Math.random()), ...s }); save(); }
 export function removeSession(id) { S.sessions = S.sessions.filter(s => s.id !== id); save(); }
 export const updateSession = (id, x) => { const s = S.sessions.find(v => v.id === id); if (s) Object.assign(s, x); return save(); };

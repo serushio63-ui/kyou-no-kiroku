@@ -1,5 +1,6 @@
 // 1日分のMarkdownと、Obsidian（Advanced URI）へ送るリンクを作る。
 import { S, KINDS, TPL, sessionsOf, total, hm, clock } from './store.js';
+import { lines as drinkLines } from './drinks.js';
 import { parse as parseDiary } from './diary.js';
 const q = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 const flat = s => String(s || '').replace(/\s+/g, ' ').trim();
@@ -28,6 +29,7 @@ export function markdown(d) {
   if (list.length) body.push('', '## タイムログ', ...list.map(s =>
     `- ${s.start ? `${clock(s.start)}〜 ` : ''}${KINDS[s.kind].name} ${hm(s.min)}${flat(s.title) ? `：${flat(s.title)}` : ''}${flat(s.memo) ? `（${flat(s.memo)}）` : ''}`));
   const done = S.tasks.filter(t => t.done === d); if (done.length) body.push('', '## 終わったこと', ...done.map(t => `- [x] ${flat(t.title)}`));
+  const drunk = drinkLines(d); if (drunk.length) body.push('', '## お酒', ...drunk);
   if (dy.body) body.push('', dy.body);
   const pics = photosOf(d).filter(p => p.saved); if (pics.length) body.push('', '## 写真', ...pics.map(p => `![[${p.name}]]`));
   return fm.concat(body).join('\n') + '\n';

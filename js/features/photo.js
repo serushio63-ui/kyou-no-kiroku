@@ -7,6 +7,7 @@ import { photosOf } from '../obsidian.js';
 import { el, button } from '../ui.js';
 const db = () => new Promise((ok, ng) => { const r = indexedDB.open('kiroku-photo', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); });
 const tx = async (mode, f) => { const d = await db(); return new Promise((ok, ng) => { const t = d.transaction('f', mode), r = f(t.objectStore('f')); t.oncomplete = () => { d.close(); ok(r?.result); }; t.onerror = t.onabort = () => { d.close(); ng(t.error); }; }); };
+export const thumb = n => get(n);   // 小さくした写真 { data }。日がたって消えていれば null
 const get = n => tx('readonly', s => s.get(n)).catch(() => null), drop = n => tx('readwrite', s => s.delete(n)).catch(() => {});
 const prune = () => tx('readwrite', s => { const r = s.openCursor(); r.onsuccess = () => { const c = r.result; if (!c) return; if (Date.now() - c.value.at > PHOTO.keep * 864e5) c.delete(); c.continue(); }; }).catch(() => {});
 

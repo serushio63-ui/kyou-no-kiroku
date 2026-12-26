@@ -20,6 +20,15 @@ const o1='---\ndate: x\nmood: 3\n---\n\n- 起床：07:00\n- 勉強：30分\n\n##
 assert.equal(added(o1,o1),'');assert.equal(added(o1,o2),'- 気分：4\n- 勉強：1時間00分\n\n### タイムログ\n- 勉強 30分\n\n## 日記\n一段目。\n\n二段目。');
 /* 写真：保存ずみで、アプリが付けた名前のものだけをリンクにする */
 {const {markdown}=await imp('obsidian.js'),{S:PS}=await imp('store.js'),n='kiroku-20260101-120000-1.jpg';PS.days['2026-01-01']={note:'あ',photos:[{name:n,saved:true},{name:n.replace('-1.','-2.')},{name:']] <b>',saved:true},null]};assert(markdown('2026-01-01').endsWith('\nあ\n\n## 写真\n![['+n+']]\n'));PS.days['2026-01-01'].photos='x';assert(!markdown('2026-01-01').includes('写真'));delete PS.days['2026-01-01']}
+/* お酒：ノートの形、同じ銘柄、集計、同じ日の同じ名前 */
+{const k=await imp('drinks.js'),{S:DS,replaceAll}=await imp('store.js'),{markdown}=await imp('obsidian.js');DS.drinks=[];const A='2026-01-10',B='2026-01-12';
+k.put(A,{name:' アマローネ ',type:'ワイン',score:'5',cups:'2',price:'2400',where:'店',place:'酒場',who:'まこ、じょー、まこ',memo:'重い "赤"'});k.put(B,{name:'ｱﾏﾛｰﾈ',score:4,cups:'',price:'-5',type:'毒'});k.put(B,{name:'a/b: [x]#',type:'ビール',where:'家'});k.put(B,{name:'a/b: [x]#',type:'ビール'});
+const [a,b,c,e]=DS.drinks;assert.deepEqual([a.name,a.score,a.cups,a.price,a.who],['アマローネ',5,2,2400,['まこ','じょー']]);assert.deepEqual([b.cups,b.price,b.type],[1,0,'']);assert.equal(k.last('アマローネ').id,b.id);assert.equal(k.last('アマローネ',b.id).id,a.id);assert.equal(k.last(''),undefined);
+assert.equal(k.path(a),'logs/drinks/2026-01-10 アマローネ.md');assert.equal(k.path(c),'logs/drinks/2026-01-12 a b x.md');assert.equal(k.path(e),'logs/drinks/2026-01-12 a b x 2.md');e.file=k.path(e);k.drop(c.id);assert.equal(k.path(e),'logs/drinks/2026-01-12 a b x 2.md');
+assert.equal(k.note(a),'---\ndate: 2026-01-10\nname: "アマローネ"\ntype: "ワイン"\nrating: 5\ncups: 2\nprice: 2400\nwhere: "店"\nplace: "酒場"\nwho:\n  - "まこ"\n  - "じょー"\ntags:\n  - "お酒"\n---\n\n# アマローネ\n\n重い "赤"\n\n[[2026-01-10]]\n');
+const s=k.stats([A,B]);assert.deepEqual([s.cups,s.days,s.price,s.score],[4,2,2400,4.5]);assert.equal(s.types[0].name,'ワイン');assert.equal(s.best[0].cups,3);assert.deepEqual(s.who,[['まこ',1],['じょー',1]]);assert.equal(k.stats(['2026-02-01']).cups,0);assert.equal(k.brands().length,2);
+assert(markdown(A).includes('## お酒\n- アマローネ（ワイン・5/5・2杯・2,400円・酒場・まこ、じょーと）：重い "赤"'));assert(!markdown('2026-02-01').includes('お酒'));
+replaceAll({sessions:[],days:{},drinks:[null,{id:'1',name:'x',day:'bad'},{id:'2',name:'y',day:A,who:'z',cups:1}]});const N=(await imp('store.js')).S;assert.equal(N.drinks.length,1);k.note(N.drinks[0]);replaceAll({sessions:[],days:{},drinks:'x'});assert.deepEqual((await imp('store.js')).S.drinks,[])}
 /* 日記の文章：分ける・組み立てる・控える */
 const y=await imp('diary.js'),{S:YS}=await imp('store.js');
 assert.deepEqual(y.parse('```\n気分: 4\nタグ: 日記, 人/姉\n---\n## 日記\nあ\n```'),{mood:4,tags:['日記','人/姉'],body:'## 日記\nあ'});
