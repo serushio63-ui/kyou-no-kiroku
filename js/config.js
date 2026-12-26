@@ -66,6 +66,8 @@ export const TAGS = {
 };
 // 日記の前の文：1日に控える数／控えを持つ日数／これだけ文字が減ったら控える／手が止まったとみなす長さ（ミリ秒）
 export const NOTE_LOG = { each: 6, days: 14, lost: 20, pause: 3000 };
+// 日記の写真：長い辺の大きさ（px）／JPEGの画質／1日の枚数／小さくした写真を端末に残す日数／保管庫での置き場所（案内に出す）
+export const PHOTO = { side: 1280, quality: 0.7, max: 10, keep: 30, place: 'Obsidian → secretary → diary → photos' };
 export const MUSIC = 'https://music.youtube.com/';        // 音楽のリンクを決めていない種類で開く所
 export const KINDLE = 'kindle://home';                    // Kindleのアプリ（アプリが要る）
 export const X_LINK = 'twitter://timeline';               // Xのアプリのタイムライン（アプリが要る）

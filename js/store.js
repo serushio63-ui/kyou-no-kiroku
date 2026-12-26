@@ -59,7 +59,7 @@ export const replaceAll = s => { S = fit({ ...s, running: null }); applyNames();
 export const day = d => S.days[d] ??= {};
 export const sessionsOf = d => S.sessions.filter(s => s.day === d).sort((a, b) => (a.start || 0) - (b.start || 0));
 export const total = (d, kind) => sessionsOf(d).reduce((n, s) => n + (!kind || s.kind === kind ? s.min : 0), 0);
-export const hasData = d => { const x = S.days[d]; return S.sessions.some(s => s.day === d) || !!x && !!(x.wake || x.sleep || x.note?.trim()); };
+export const hasData = d => { const x = S.days[d]; return S.sessions.some(s => s.day === d) || !!x && !!(x.wake || x.sleep || x.note?.trim() || x.photos?.length); };
 export function addSession(s) { S.sessions.push({ id: crypto.randomUUID?.() || String(Date.now() + Math.random()), ...s }); save(); }
 export function removeSession(id) { S.sessions = S.sessions.filter(s => s.id !== id); save(); }
 export const updateSession = (id, x) => { const s = S.sessions.find(v => v.id === id); if (s) Object.assign(s, x); return save(); };

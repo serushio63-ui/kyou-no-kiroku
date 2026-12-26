@@ -6,6 +6,8 @@ const flat = s => String(s || '').replace(/\s+/g, ' ').trim();
 
 export { parse as parseDiary } from './diary.js';
 
+// 日記の写真。名前はノートに書くので、アプリが付けた形のものだけを通す
+export const photosOf = d => (Array.isArray(S.days[d]?.photos) ? S.days[d].photos : []).filter(p => /^kiroku-\d{8}-\d{6}-\d+\.jpg$/.test(p?.name));
 export function markdown(d) {
   const x = S.days[d] || {}, dy = parseDiary(x.note), list = sessionsOf(d), wx = x.wx;
   const fm = ['---', `date: ${d}`], body = [];
@@ -27,6 +29,7 @@ export function markdown(d) {
     `- ${s.start ? `${clock(s.start)}〜 ` : ''}${KINDS[s.kind].name} ${hm(s.min)}${flat(s.title) ? `：${flat(s.title)}` : ''}${flat(s.memo) ? `（${flat(s.memo)}）` : ''}`));
   const done = S.tasks.filter(t => t.done === d); if (done.length) body.push('', '## 終わったこと', ...done.map(t => `- [x] ${flat(t.title)}`));
   if (dy.body) body.push('', dy.body);
+  const pics = photosOf(d).filter(p => p.saved); if (pics.length) body.push('', '## 写真', ...pics.map(p => `![[${p.name}]]`));
   return fm.concat(body).join('\n') + '\n';
 }
 

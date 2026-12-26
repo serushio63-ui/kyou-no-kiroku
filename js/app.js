@@ -150,7 +150,7 @@ function told(d, key, text) {
   else if (view === 'log' && d === cur) { $('msg').textContent = text; $('send').scrollIntoView({ block: 'center' }); }
 }
 const FULL = '保存できませんでした。端末の空き容量を確かめてください。';
-const api = { go, note: putNote, told, start: (k, t, g) => begin(k, t, g), begin: ready, openDay: d => { go('log'); cur = d; logView(); }, redraw: () => { if (view === 'home') home(); else if (view === 'plan' && !$('item').open) plan.show(); } };
+const api = { go, note: putNote, told, start: (k, t, g) => begin(k, t, g), begin: ready, openDay: d => { go('log'); cur = d; logView(); }, redrawLog: d => { if (view === 'log' && d === cur) refresh(); }, redraw: () => { if (view === 'home') home(); else if (view === 'plan' && !$('item').open) plan.show(); } };
 function openTimer() {
   const r = S().running; setKind(r.kind); go('timer');
   $('tKind').textContent = r.title || KINDS[r.kind].name;

@@ -14,7 +14,7 @@
 //   leave()     別の画面へ移る時
 //   noted(d)    その日の日記が変わった時（1文字ごとに呼ばれるので軽く）
 //   done(before, after)  記録した直後のひと言。before/after は合計の分数
-// api = { go, start(kind, title, goal), begin(music) はじめる窓の中身で始める, openDay(d), redraw(), note(d, text) 日記を入れ替える, told(d, key, text) 終わったことを伝える }
+// api = { go, start(kind, title, goal), begin(music) はじめる窓の中身で始める, openDay(d), redraw(), redrawLog(d) 送る中身を作り直す, note(d, text) 日記を入れ替える, told(d, key, text) 終わったことを伝える }
 import { S } from '../store.js';
 import news from './news.js';
 import season from './season.js';
@@ -32,11 +32,12 @@ import backup from './backup.js';
 import talk from './talk.js';
 import mood from './mood.js';
 import keep from './keep.js';
+import photo from './photo.js';
 import kindle from './kindle.js';
 import music from './music.js';
 import x from './x.js';
 
-export const ALL = [news, season, talk, mood, keep, plan, again, goals, highlights, rosewindow, bond, past, exporter, material, kindle, music, x, quiet, backup];
+export const ALL = [news, season, talk, mood, photo, keep, plan, again, goals, highlights, rosewindow, bond, past, exporter, material, kindle, music, x, quiet, backup];
 export const on = f => !S.off.includes(f.id);
 // 1つが失敗しても、ほかの機能と本体は止めない
 export function run(hook, ...args) {
