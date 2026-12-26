@@ -21,9 +21,15 @@ import * as diary from './diary.js';
 const S = () => st.S;
 let drawn = '', view = 'home', kind = KINDS[S().last.kind]?.start ? S().last.kind : Object.keys(KINDS).find(k => KINDS[k].start), cur = today(), lock = null, reached = false, settle;
 
-function say(k, where = 'line') {
+function say(k, where = 'line', quiet) {
   const [f, text, p, once] = pick(...[k].flat());
-  $(where).textContent = text; ch.face(f); clips.talk(text); sound.voice(k).then(s => s && clips.talk(text, s * 1000)); return [p, once];
+  $(where).textContent = text; ch.face(f); clips.talk(text); 
+  // 字幕のある声なら、吹き出しも声の言葉にする。先に別の言葉へ替わっていたら、声のほうを出さない
+  if (!quiet) sound.voice(k, (cap, s) => {
+    if (cap) { if ($(where).textContent !== text) return false; $(where).textContent = cap; if ($('cheerText').textContent === text) $('cheerText').textContent = cap; }
+    clips.talk(cap || text, s * 1000);
+  });
+  return [p, once];
 }
 const cutIn = k => { if (!clips.flash(k)) LOOK.art?.flash(k); };   // 動画のカットインがあれば、絵のほうは出さない
 function rest() { ch.pose(); ch.face(mood() === 'late' ? 'sleepy' : 'calm'); }
@@ -128,7 +134,7 @@ $('cheer').onclick = ch.uncheer;
 $('chara').onclick = $('scene').onclick = () => {
   clearTimeout(settle);
   if (view === 'timer') { const p = S().running?.pausedAt; say(p ? 'pause' : running(), 'tLine'); if (!p) { ch.face('joy'); settle = setTimeout(() => view === 'timer' && !S().running?.pausedAt && ch.face('calm'), 2500); } return; }
-  const [p, once] = say(['tap', ...run('tap'), ...mine()]); ch.pose(p, once || 'nod');
+  const [p, once] = say(['tap', ...run('tap'), ...mine()], 'line', sound.captioned('tap') && Math.random() < .35);   /* 声ばかりにせず、声の無いせりふも出す */ ch.pose(p, once || 'nod');
   settle = setTimeout(() => view === 'home' && rest(), 4500);
 };
 

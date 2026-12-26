@@ -50,7 +50,7 @@ const when = (e) => e.start ? `${e.start}${e.end ? `〜${e.end}` : ''}` : e.end 
 const dayName = d => d === today() ? `今日　${label(d)}` : d === shift(today(), 1) ? `明日　${label(d)}` : label(d);
 
 /* ---- 画面 ---- */
-const say = key => { $('pMsg').textContent = pick(key)[1]; voice(key); };
+const say = key => { $('pMsg').textContent = pick(key)[1]; voice(key, cap => { if (cap) $('pMsg').textContent = cap; }); };
 function taskRow(t) {
   const li = el('li', 'task'), late = t.due && t.due < today(), c = button('check', '', () => { complete(t); show(); say(due(today()).length ? 'taskDone' : 'taskAll'); });
   c.setAttribute('aria-label', `${t.title} を終わりにする`);

@@ -37,13 +37,23 @@ function bgm() {
   if (want !== playing) { playing = want; turn = 0; track(); } else if (player.paused) player.play().catch(() => {});
 }
 export function at(view) { scene = view === 'timer' ? 'timer' : 'home'; bgm(); }
-export async function voice(keys) {
+// 声の字幕：{ 声のファイル名（拡張子なし）: 文字 }。begin(字幕, 秒) が false を返したら鳴らさない（画面の文字と食い違うため）
+let caps = {};
+const cap = f => caps[f.name.replace(/\.[^.]+$/, '')] || '';
+export const captioned = k => !!(set.on && ctx && files[k]?.some(cap));
+export async function addCaptions(f) {
+  const p = JSON.parse(await f.text()), l = p?.format === 'kiroku-captions' && p.lines;
+  if (!l || typeof l !== 'object' || !Object.values(l).every(t => typeof t === 'string' && t.length <= 200)) return false;
+  await tx('readwrite', s => s.put(l, slot('captions'))); caps = l; return true;
+}
+export async function voice(keys, begin) {
   const k = [keys].flat().map(k => k === 'taskAll' ? 'taskDone' : k).find(k => VOICE[k] && has(k)); if (!k || !set.on || !ctx) return;
   const t = Date.now(), list = files[k], pool = list.length > 1 ? list.filter(f => f !== last) : list, f = last = pool[Math.floor(Math.random() * pool.length)];
   try {
     await ctx.resume(); f.sound ||= await ctx.decodeAudioData(f.buf.slice(0)); if (Date.now() - t > 1500 || document.hidden) return;   // 遅れた声は鳴らさない
+    if (begin?.(cap(f), f.sound.duration) === false) return;
     try { speaking?.stop(); } catch {}
-    speaking = ctx.createBufferSource(); speaking.buffer = f.sound; speaking.connect(voiceGain); speaking.start(); return f.sound.duration;
+    speaking = ctx.createBufferSource(); speaking.buffer = f.sound; speaking.connect(voiceGain); speaking.start();
   } catch {}
 }
 export const hush = () => { try { speaking?.stop(); } catch {} };
@@ -79,7 +89,7 @@ async function clear(k, name) {
 const row = (k, name) => {
   const li = el('li'), l = el('label', 'text file', has(k) ? '足す' : '選ぶ'), i = el('input'), t = el('span', '', name); i.type = 'file'; i.accept = 'audio/*,.mp3,.m4a,.wav,.aac'; i.multiple = true; i.setAttribute('aria-label', `${name}の音を選ぶ`); i.onchange = () => add(k, i); l.append(i);
   if (has(k)) t.append(el('small', '', files[k].map(f => f.name).join('、'))); li.append(t);
-  if (has(k)) { if (VOICE[k]) li.append(button('text', '聞く', () => set.on ? voice(k) : say('「音を鳴らす」を入れると聞けます。'))); const x = button('text', '外す', () => clear(k, name)); x.setAttribute('aria-label', `${name}の音を外す`); li.append(x); }
+  if (has(k)) { if (VOICE[k]) li.append(button('text', '聞く', () => set.on ? voice(k, t => { say(t); }) : say('「音を鳴らす」を入れると聞けます。'))); const x = button('text', '外す', () => clear(k, name)); x.setAttribute('aria-label', `${name}の音を外す`); li.append(x); }
   li.append(l); li.dataset.k = k; return li;
 };
 const slider = (k, name) => { const l = el('label', 'vol', name), i = el('input'); i.type = 'range'; i.min = 0; i.max = 1; i.step = .05; i.value = set[k]; i.oninput = () => { set[k] = Number(i.value); keep(); volume(); }; l.append(i); return l; };
@@ -92,6 +102,6 @@ export async function init() {
   // 触れた時に音を出せるようにする。画面から離れたら止める
   addEventListener('click', () => { if (!set.on || !Object.keys(files).some(has)) return; ready().resume().catch(() => {}); bgm(); }, true);   // 曲は、触れたその場で始めないと断られることがある
   document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); else ctx?.resume().then(bgm).catch(() => {}); bgm(); });
-  try { for (const k of [...Object.keys(BGM).map(k => `bgm-${k}`), ...Object.keys(VOICE)]) { const v = await tx('readonly', s => s.get(slot(k))); if (Array.isArray(v)) files[k] = v; } } catch {}
+  try { for (const k of [...Object.keys(BGM).map(k => `bgm-${k}`), ...Object.keys(VOICE)]) { const v = await tx('readonly', s => s.get(slot(k))); if (Array.isArray(v)) files[k] = v; } caps = await tx('readonly', s => s.get(slot('captions'))) || {}; } catch {}
   if ($('sound').firstChild) show();
 }

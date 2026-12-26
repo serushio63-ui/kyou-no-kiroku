@@ -1,9 +1,9 @@
 // 動く絵：利用者が選んだ短い動画を、左の顔（待っている時・話している時）と、場面のカットインに使う。音は鳴らさない（声は sound.js）。
 // ファイルは端末の中だけに置く（置き場所は sound.js と同じ、見た目ごとに別）。リポジトリにもバックアップにも入れない。
-// まとめて読み込む時は名前で振り分ける：clip-idle.mp4 / clip-talk.mp4 / clip-start.mp4 … と、voice-tap-1.m4a のような声。
+// まとめて読み込む時は名前で振り分ける：clip-idle.mp4 / clip-talk.mp4 / clip-start.mp4 … と、voice-tap-1.m4a のような声、声の字幕 voice-lines.json。
 import { $, el, button } from './ui.js';
 import { LOOK } from './looks/index.js';
-import { tx, addVoice } from './sound.js';
+import { tx, addVoice, addCaptions } from './sound.js';
 const CLIP = { idle: '顔：待っている時（瞬き）', talk: '顔：話している時（口の動き）', start: 'カットイン：始めた時', goal: 'カットイン：めやすの時間', done: 'カットイン：記録できた時' };
 const MAX = 30e6, LONG = 6000, still = matchMedia('(prefers-reduced-motion:reduce)');
 const files = {}, urls = {}, slot = k => `${LOOK.id}/clip-${k}`, can = () => !!LOOK.art?.bust;
@@ -43,11 +43,11 @@ async function take(list, only) {
   say('確かめています…'); let n = 0; const bad = [];
   for (const f of list) {
     const m = f.name.match(/^(clip|voice)-([a-z]+)/i), k = only || m?.[2];
-    try { if (only || m?.[1].toLowerCase() === 'clip' ? CLIP[k] && await put(k, f) : m && await addVoice(k, f)) n++; else bad.push(f.name); } catch { bad.push(f.name); }
+    try { if (!only && /^voice-.*\.json$/i.test(f.name)) { if (await addCaptions(f)) n++; else bad.push(f.name); } else if (only || m?.[1].toLowerCase() === 'clip' ? CLIP[k] && await put(k, f) : m && await addVoice(k, f)) n++; else bad.push(f.name); } catch { bad.push(f.name); }
   }
   say(`${n}件を入れました。${bad.length ? `入れられなかったもの：${bad.join('、')}` : ''}`); setup(); show('idle');
 }
-const pick = (text, name, go, many) => { const l = el('label', many ? 'ghost file' : 'text file', text), i = el('input'); i.type = 'file'; i.accept = many ? 'video/*,audio/*,.mp4,.mov,.m4a,.mp3,.wav' : 'video/*'; i.multiple = !!many; i.setAttribute('aria-label', name); i.onchange = () => { const a = [...i.files]; i.value = ''; if (a.length) go(a); }; l.append(i); return l; };
+const pick = (text, name, go, many) => { const l = el('label', many ? 'ghost file' : 'text file', text), i = el('input'); i.type = 'file'; i.accept = many ? 'video/*,audio/*,.mp4,.mov,.m4a,.mp3,.wav,.json,application/json' : 'video/*'; i.multiple = !!many; i.setAttribute('aria-label', name); i.onchange = () => { const a = [...i.files]; i.value = ''; if (a.length) go(a); }; l.append(i); return l; };
 export function setup() {
   $('clipSet').hidden = !can(); if (!can()) return;
   const u = el('ul', 'sounds');
