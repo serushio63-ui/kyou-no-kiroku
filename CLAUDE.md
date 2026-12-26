@@ -15,7 +15,7 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | Kindleを開く（読書を始める時、読書のタイマー中） | `js/features/kindle.js` と `js/config.js` の `KINDLE`。ひと休み中は出さない（時間が進まないため） |
 | ホームのXのアイコン（形、開き先） | `js/features/x.js` と `js/config.js` の `X_LINK`。枠の見た目は各 css の `.xlink`。ホームにはいつも出し、タイマー中は、ひと休みの間も出さない（利用者の希望） |
 | 声の字幕（声が鳴る時の吹き出しの文字） | `js/sound.js` の `caps` と `js/app.js` の `say`。文字は端末に読み込む `voice-lines.json`（`{format:'kiroku-captions', lines:{'voice-tap-1':'…'}}`）で、リポジトリに入れない |
-| 動く絵（左の顔の待機・話し中、場面のカットイン、まとめて読み込み） | `js/clips.js` の `CLIP`。顔は `LOOK.art.bust` のある見た目（かすみ）だけ。動画ファイルは端末にだけ置く |
+| 動く絵（左の顔の待機・話し中、場面のカットイン、まとめて読み込み） | `js/clips.js` の `CLIP`。顔は `LOOK.art.bust` のある見た目（かすみ）だけ。透明なWebPは `.bust.cut`（肩まで出す）。服ちがいは `WEAR` に足し、ファイル名は `clip-idle-<服>.webp`。ファイルは端末にだけ置く |
 | 作業中の動画 | `js/movie.js`。動画ファイルも端末にだけ置く |
 | 朝・昼・夕方の街の色（かすみ） | `css/kasumi.css` の `--sky`。時間の区切りは `js/looks/kasumi.js` の `home()` |
 | 横画面 | `css/style.css` と `css/kasumi.css` の末尾の `orientation:landscape` |
