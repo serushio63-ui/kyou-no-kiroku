@@ -14,6 +14,7 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | 音楽を流してはじめる（リンクの設定、開き方） | `js/features/music.js`。最初に開く所は `js/config.js` の `MUSIC` |
 | Kindleを開く（読書を始める時、読書のタイマー中） | `js/features/kindle.js` と `js/config.js` の `KINDLE`。ひと休み中は出さない（時間が進まないため） |
 | ホームのXのアイコン（形、開き先） | `js/features/x.js` と `js/config.js` の `X_LINK`。枠の見た目は各 css の `.xlink`。ホームにはいつも出し、タイマー中は、ひと休みの間も出さない（利用者の希望） |
+| iPhoneの画面に並ぶアプリのアイコン | 元の絵は `icons/moon.svg`。`moon-180.png` と `moon-512.png` に書き出し、`index.html` 先頭と `manifest*.webmanifest` から読む（3つの見た目で共通）。追加し直さないと変わらない。前の絵は `icon-` `kasumi-` `own-` に残してある |
 | 作業中の動画 | `js/movie.js`。動画ファイルも端末にだけ置く |
 | 朝・昼・夕方の街の色（かすみ） | `css/kasumi.css` の `--sky`。時間の区切りは `js/looks/kasumi.js` の `home()` |
 | 横画面 | `css/style.css` と `css/kasumi.css` の末尾の `orientation:landscape` |
