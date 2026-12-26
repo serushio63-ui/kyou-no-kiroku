@@ -30,6 +30,7 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | 前の文の控え（いつ控えるか、数） | `js/diary.js` の `typed` と `keep`、`js/config.js` の `NOTE_LOG`。画面は `js/features/keep.js` |
 | 日記の写真（縮小、保存、リンク） | `js/features/photo.js`。大きさ・画質・枚数・置き場所は `js/config.js` の `PHOTO`。写真は送信リンクで運べないので、共有の「ファイルに保存」で保管庫に入れ、ノートには `![[名前]]` だけを書く（`js/obsidian.js`）。`diary/images` は夜の自動処理の置き場所なので使わない |
 | 読書ノート（読み終えた、本棚、ノートの形、送り方） | 画面は `js/features/book.js`、まとめ方とノートの中身は `js/books.js`、保存先は `js/config.js` の `BOOK`。利用者のノートを上書きしない（初回は `new`、次からは `append`） |
+| お酒の下調べ（銘柄・URL・ラベルの文字から産地や品種を埋める） | `js/liquor.js`。ビール・焼酎・ウイスキー・ワインの表と、ワインの産地から品種を引く表もここ。日本酒は `js/sake.js`（さけのわデータを加工した物。**使う画面には出典とリンクを必ず出す**）。ページは `js/gcal.js` の `feeds` で取る。表に書くのは決まっている事だけにする |
 | お酒の記録（入力、集計、ノートの形） | 画面は `js/features/drink.js`、計算とノートの中身は `js/drinks.js`、種類と保存先は `js/config.js` の `DRINK`。記録は `S.drinks` |
 | 日記の文章の形（気分・タグ・見出しの読み書き） | `js/diary.js` |
 | ニュース（取得元、除く言葉、本数、速さ） | `js/config.js` の `NEWS`。選び方は `js/news.js`、帯と一覧は `js/features/news.js`。取ってくるのは `js/gcal.js` のスクリプト（取得元を変えるだけなら貼り直しは要らない） |

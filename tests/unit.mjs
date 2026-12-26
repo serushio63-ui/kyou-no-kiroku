@@ -83,3 +83,10 @@ const ka=(await imp('looks/kasumi-lines.js')).default,own=new Set;
 for(const k of l.KEYS)assert(ka[k]?.length||k==='koishiday',`かすみに ${k} が無い`);
 for(const k in ka)for(const x of ka[k]){assert([...FACE,'serious','sad','flushed','ouch'].includes(x[0])&&PO.includes(x[2]),x[1]);assert([...x[1]].length<=48,x[1]);assert(!seen.has(x[1])&&!own.has(x[1]),x[1]);own.add(x[1])}
 for(const k of [...Array(12)].map((_,i)=>`m${i+1}`).concat([...Array(7)].map((_,i)=>`w${i}`),'life'))assert(ka[k]?.length>=4,k);console.log('かすみのせりふ',own.size);
+/* お酒の下調べ */
+{const q=await imp('liquor.js'),k=await imp('drinks.js');await q.ready();const s=(n,t)=>q.lookup(n,t).sure,g=(o,...p)=>p.map(x=>o?.[x]??null);
+assert.deepEqual(g(s('獺祭 純米大吟醸45'),'type','area','style'),['日本酒','山口県','純米大吟醸']);assert.deepEqual(g(s('ヨナヨナエール')||s('よなよなエール'),'type','maker','area','style'),['ビール','ヤッホーブルーイング','長野県','アメリカンペールエール']);assert.deepEqual(g(s('シャブリ 2021'),'type','area','grape','year'),['ワイン','フランス ブルゴーニュ シャブリ','シャルドネ','2021']);
+assert.deepEqual(g(s('オーパスワン'),'maker'),['オーパス・ワン・ワイナリー']);assert.equal(s('シャトー・モンペラ').grape,'');assert.deepEqual(g(s('赤ワイン'),'type','style','area'),['ワイン','赤','']);for(const n of ['','純米大吟醸','ラ','東京'])assert.equal(s(n),null,n);assert(q.lookup('朝日').list.length>1);assert.equal(s('獺祭','ワイン'),null);
+const c=q.scan('品 種：シャルドネ100%\n産地：フランス／ブルゴーニュ\n生産者：<b>甲</b>\nヴィンテージ：2020');assert.deepEqual(g(c,'type','grape','area','maker','year'),['ワイン','シャルドネ100%','フランス ブルゴーニュ','<b>甲</b>','2020']);assert.deepEqual(g(q.scan('BAROLO\nD.O.C.G.\n2019'),'type','grape','area'),['ワイン','ネッビオーロ','イタリア ピエモンテ バローロ']);
+assert.deepEqual(g(q.scan('卵 牛乳 2,000円 2026年12月27日'),'type','area','year'),['','','']);assert.equal(q.urlIn('見て https://a.jp/x?y=1 です'),'https://a.jp/x?y=1');assert.equal(q.urlIn('http://a.jp javascript:x'),'');assert.equal(q.clean('甲 2021 750ml | 乙ワイン 通販'),'甲 2021');
+const n=k.note({...k.tidy({name:'甲',type:'ワイン',area:'伊 "北"',grape:'乙、丙'}),day:'2026-01-10'});assert(n.includes('region: "伊 \\"北\\""\ngrape: "乙、丙"'));assert.equal(k.about({}),'')}
