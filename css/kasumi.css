@@ -71,8 +71,8 @@ body .dock:has(#quick:empty) .tiles{bottom:calc(100% + 20px)}   /* 名札に掛�
 /* 動く絵（clips.js）：左の顔は絵の上に動画を重ね、カットインは画面いっぱいの帯で見せる */
 .bust.under{visibility:hidden}.bust.live{object-position:50% 20%}.bust.live+.say{margin-left:84px;padding-left:50px}
 /* 切り抜きの顔：四角く切らず、肩まで出して下の帯に立たせる */
-.talk:has(.bust.cut){min-height:158px}.bust.cut{width:150px;height:auto;aspect-ratio:528/604;bottom:0;object-fit:contain;object-position:50% 100%;clip-path:none}.talk .bust.cut+.say{margin-left:112px;padding-left:44px}.talk .bust.cut+.say .tag{left:34px}
-@media (max-height:760px){.talk:has(.bust.cut){min-height:138px}.bust.cut{width:118px}.talk .bust.cut+.say{margin-left:86px;padding-left:38px}}
+.talk:has(.bust.cut){min-height:158px}.bust.cut{width:150px;height:auto;aspect-ratio:528/604;bottom:0;object-fit:contain;object-position:50% 100%;clip-path:none}.talk .bust.cut+.say{margin-left:112px;padding-left:44px}.talk .bust.cut+.say .tag{left:34px}.talk .bust.cut+.say{min-height:116px}.line.long{font-size:13px;line-height:1.5}   /* 行数が変わっても吹き出しの形を変えない */
+@media (max-height:760px){.talk:has(.bust.cut){min-height:138px}.bust.cut{width:118px}.talk .bust.cut+.say{margin-left:86px;padding-left:38px}}@media (max-height:600px){.talk .bust.cut+.say{min-height:130px}}
 #clipCut{position:fixed;z-index:61;inset:0;display:grid;place-items:center;overflow:hidden;background:rgb(0 0 0/.72)}#clipCut video{display:block;width:100%;max-height:100%;object-fit:cover;border:solid #fff;border-width:6px 0;clip-path:polygon(0 5%,100% 0,100% 95%,0 100%)}
 /* 会話の窓 */
 .talk{position:relative;min-height:112px;display:flex;align-items:flex-end}
@@ -85,7 +85,9 @@ body .dock:has(#quick:empty) .tiles{bottom:calc(100% + 20px)}   /* 名札に掛�
 .line{font:700 14.5px/1.6 var(--serif);text-shadow:none}#timer .line{text-align:left}
 
 /* ---- タイマー：赤地に大きな絵、黒い刃の上に大きな時間 ---- */
-:root{--dg:min(41vw,19dvh);--edge:57%}
+:root{--dg:min(41vw,19dvh);--e0:57%;--gap:12px;--btn:54px;--more:0px;--aim:0px;--edge:var(--e0)}
+/* 時間の数字が下のせりふに掛からないよう、ボタンやめやすが増えた分だけ刃ごと上げる */
+@media (orientation:portrait){:root{--edge:min(var(--e0),calc(100dvh - var(--sab) - 14px - var(--btn) - var(--gap)*2 - 46px - var(--more) - var(--aim) - var(--dg)*.97 - 62px))}:root:has(#tMore:not(:empty)){--more:calc(48px + var(--gap))}:root:has(#tGoal:not(:empty)){--aim:28px}}
 body[data-view=timer] #bg{background:#e60012!important}
 /* 後ろの大きな星（着せ替えの夜景は、作業中は出さない） */
 body[data-view=timer] #bg::before{content:"";inset:auto;left:50%;top:30%;width:165vw;aspect-ratio:1;translate:-50% -50%;rotate:14deg;mix-blend-mode:normal;background:#b3000e;clip-path:polygon(50% 0,61% 34%,98% 35%,68% 56%,79% 91%,50% 70%,21% 91%,32% 56%,2% 35%,39% 34%)}
@@ -103,7 +105,7 @@ body[data-view=timer] #bg::after{background:radial-gradient(circle,rgb(120 0 10/
 #tBig{display:flex;align-items:flex-end;margin:4px 0 0;font:400 var(--dg)/.86 "Anton",sans-serif;color:#fff;white-space:nowrap;filter:drop-shadow(3px 4px 0 #0b0b0b)}
 #tBig.long{font-size:calc(var(--dg)*.68)}
 #tBig i{display:block;width:.47em;text-align:center;font-style:normal}#tBig i:nth-child(3n+1){rotate:-4deg;scale:1.06}#tBig i:nth-child(3n){translate:0 -.05em}#tBig i:last-child{rotate:3deg;scale:.94}#tBig .co{width:.27em;color:#ffd23f;rotate:8deg!important}
-#tGauge{display:flex;gap:4px;width:min(66vw,300px);height:13px;margin-top:9px}#tGauge i{flex:1;background:linear-gradient(90deg,#ffd23f calc(var(--f,0)*100%),rgb(255 255 255/.24) 0);transform:skewX(-24deg)}
+#tGauge{display:flex;gap:4px;width:min(66vw,300px);height:13px;margin-top:calc(var(--dg)*.06 + 6px)}#tGauge i{flex:1;background:linear-gradient(90deg,#ffd23f calc(var(--f,0)*100%),rgb(255 255 255/.24) 0);transform:skewX(-24deg)}
 #tGoal:not(:empty){display:block;margin-top:7px;color:#ffd23f}
 body.paused #rose{opacity:1}body.paused #tBig{color:#8a8a8a}
 #timer .dock{left:0;translate:none;width:100vw;padding:0 18px calc(var(--sab) + 16px);gap:12px;background:none}
@@ -167,7 +169,7 @@ dialog{background:#0b0b0b;border:4px solid #fff;box-shadow:9px 9px 0 var(--red)}
 .rw{filter:none}.rw .frame{fill:#000;stroke:#fff;stroke-opacity:.9}.rw .pane{fill:#1b1b1b;stroke:#fff;stroke-opacity:.45}.rw .pane.now{stroke:#ffd23f;stroke-width:2.4}
 .cutout .sp{width:.35em;background:none!important}
 /* 背の低い端末 */
-@media (orientation:portrait) and (max-height:700px){:root{--edge:49%;--dg:min(39vw,17dvh)}#timer .dock{gap:8px;padding-bottom:calc(var(--sab) + 10px)}#timer .line{font-size:14px}#tGoal:not(:empty){margin-top:4px;font-size:13px}#timer .two button{min-height:48px}}
+@media (orientation:portrait) and (max-height:700px){:root{--e0:49%;--dg:min(39vw,17dvh);--gap:8px;--btn:48px}#timer .dock{gap:8px;padding-bottom:calc(var(--sab) + 10px)}#timer .line{font-size:14px}#tGoal:not(:empty){margin-top:4px;font-size:13px}#timer .two button{min-height:48px}}
 @media (max-height:760px){#week,#hLife{display:none}#hud .date b{font-size:38px}#hud .date .d{font-size:50px}#hud .wxi{width:26px;height:26px;margin-bottom:18px}#hud .week{font-size:14px}#hud .when{font-size:12px;margin-top:2px}.tiles button{min-height:52px}.tiles .cutout{font-size:19px}.tiles[style*="--n: 4"] button{min-height:44px}.talk{min-height:98px}.bust{width:108px;height:108px}.bust:not([hidden])+.say{margin-left:70px}.say{min-height:80px}}
 @media (max-height:600px){#hMoon,#hStreak{display:none}.sum{margin-top:0;padding-block:4px}#line{font-size:13px;line-height:1.45}#hud{margin-bottom:4px}.tiles button,.tiles[style*="--n: 4"] button{min-height:46px;padding-block:3px}.tiles .cutout{font-size:16px}.tiles .jp.solo{font-size:15px}#hud .when{display:none}}
 /* ---- 横画面：かすみを囲むように、種類を放射状に置く ---- */

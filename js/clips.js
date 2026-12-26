@@ -10,20 +10,29 @@ const WEAR = { cardigan: 'カーディガン', jersey: 'ジャージ', casual: '
 for (const [w, n] of Object.entries(WEAR)) { CLIP[`idle-${w}`] = `顔：待っている時（${n}）`; CLIP[`talk-${w}`] = `顔：話している時（${n}）`; }
 const MAX = 30e6, LONG = 6000, still = matchMedia('(prefers-reduced-motion:reduce)');
 const files = {}, urls = {}, slot = k => `${LOOK.id}/clip-${k}`, can = () => !!LOOK.art?.bust;
-let face, wear = '', cut, talking, ending;
+let face, pics = {}, wear = '', cut, talking, ending;
 const video = () => { const e = document.createElement('video'); e.muted = e.playsInline = true; e.setAttribute('playsinline', ''); e.setAttribute('muted', ''); e.setAttribute('aria-hidden', 'true'); e.preload = 'auto'; return e; };
 const say = t => { $('cMsg').textContent = t; };
 function set(k, f) { if (urls[k]) URL.revokeObjectURL(urls[k]); delete urls[k]; delete files[k]; if (f) { files[k] = f; urls[k] = URL.createObjectURL(new Blob([f.buf], { type: f.type })); } }
 
 /* ---- 左の顔 ---- */
+function drop() { face?.remove(); for (const e of Object.values(pics)) e.remove(); pics = {}; face = null; }
 function show(k) {
   const img = can() && LOOK.art.bust(), key = [k + wear, 'idle' + wear, k, 'idle'].find(x => urls[x]), src = !still.matches && urls[key]; if (!img) return;
-  if (!src || img.hidden) { face?.remove(); img.classList.remove('under'); return; }
-  const pic = isPic(files[key]);
-  if (!face || pic !== (face.tagName === 'IMG')) { face?.remove(); if (pic) { face = el('img'); face.alt = ''; face.draggable = false; } else { face = video(); face.loop = true; } face.className = `bust live${pic ? ' cut' : ''}`; face.onclick = () => img.click(); }
+  if (!src || img.hidden) { drop(); img.classList.remove('under'); return; }
+  const pic = isPic(files[key]), was = face;
+  if (pic) {
+    // 待っている時と話している時の絵を両方重ねておき、見せるほうだけ替える（読み直すと一瞬消える）
+    for (const x of new Set([key, 'idle' + wear, 'talk' + wear])) if (isPic(files[x]) && pics[x]?.src !== urls[x]) { pics[x]?.remove(); const e = pics[x] = el('img'); e.alt = ''; e.draggable = false; e.src = urls[x]; e.onclick = () => img.click(); }
+    face = pics[key];
+    for (const [x, e] of Object.entries(pics)) { if (!urls[x] || x !== key && x.slice(4) !== wear) { e.remove(); delete pics[x]; continue; } e.className = `bust cut ${e === face ? 'live' : 'under'}`; if (!e.isConnected) img.after(e); }
+    if (was && was !== face && was.tagName !== 'IMG') was.remove();
+    img.classList.add('under'); return;
+  }
+  if (face?.tagName !== 'VIDEO') { drop(); face = video(); face.loop = true; face.className = 'bust live'; face.onclick = () => img.click(); }
   if (!face.isConnected) img.after(face);
   img.classList.add('under'); if (face.src !== src) face.src = src;
-  if (!pic && !document.hidden) face.play().catch(() => {});
+  if (!document.hidden) face.play().catch(() => {});
 }
 // 服を選び直す。基本の制服は2倍出やすく、直前と同じ服は続けない
 function change() { const a = ['', '', ...Object.keys(WEAR).map(w => `-${w}`)].filter(w => urls[`idle${w}`]), b = a.filter(w => w !== wear), c = b.length ? b : a; wear = c.length ? c[Math.floor(Math.random() * c.length)] : ''; }
@@ -40,10 +49,16 @@ function stop() { clearTimeout(ending); $('clipCut')?.remove(); cut = null; }
 
 /* ---- 設定画面 ---- */
 const isPic = f => !!f && /^image\//.test(f.type), kind = f => f.type || (/\.webp$/i.test(f.name) ? 'image/webp' : 'video/mp4');
-const opens = f => isPic({ type: kind(f) }) ? createImageBitmap(f).then(b => { b.close(); return true; }, () => false) : new Promise(ok => { const u = URL.createObjectURL(f), e = video(), end = r => { clearTimeout(t); e.removeAttribute('src'); URL.revokeObjectURL(u); ok(r); }, t = setTimeout(() => end(false), 8000); e.onloadeddata = () => end(e.videoWidth > 0); e.onerror = () => end(false); e.src = u; e.load(); });
+// 動画は、大きさが分かれば開けたとみなす（iPhoneは、再生するまで絵の読み込みを終えたと知らせないことがある）。返事が無い時は、中身の印で決める
+const opens = async f => {
+  if (isPic(f)) return createImageBitmap(f).then(b => { b.close(); return true; }, () => false);
+  const once = () => new Promise(ok => { const u = URL.createObjectURL(f), e = video(), end = r => { clearTimeout(t); e.onerror = e.onloadedmetadata = null; e.removeAttribute('src'); e.load(); URL.revokeObjectURL(u); ok(r); }, t = setTimeout(() => end(null), 5000); e.onloadedmetadata = () => end(e.videoWidth > 0); e.onerror = () => end(false); e.src = u; e.load(); });
+  let r = await once(); if (r === false) r = await once(); return r ?? /^ftyp/.test(new TextDecoder('latin1').decode(await f.slice(4, 8).arrayBuffer()));
+};
 async function put(k, f) {
-  if (f.size > MAX || isPic({ type: kind(f) }) && !/^(idle|talk)/.test(k) || !await opens(f)) return false;
-  const o = { name: f.name, type: kind(f), buf: await f.arrayBuffer() };
+  if (f.size > MAX) return false;
+  const o = { name: f.name, type: kind(f), buf: await f.arrayBuffer() };   // 先に全部読む（iCloudから届く途中の物を、開けないと決めない）
+  if (isPic(o) && !/^(idle|talk)/.test(k) || !await opens(new Blob([o.buf], { type: o.type }))) return false;
   await tx('readwrite', s => s.put(o, slot(k))); navigator.storage?.persist?.(); set(k, o); return true;
 }
 async function take(list, only) {
