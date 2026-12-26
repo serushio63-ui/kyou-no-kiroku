@@ -35,7 +35,7 @@ export const line = x => [x.type, x.score && `${x.score}/5`, x.cups > 1 && `${x.
 // 1日のノートに入れる行
 export const lines = d => on(d).flatMap(x => [`- ${x.name}${line(x) ? `（${line(x)}）` : ''}${x.memo ? `：${x.memo}` : ''}`]);
 // 1杯1ファイル。ファイル名は最初に送った時のものを使い続ける
-const safe = s => flat(s).replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '') || '名前なし';
+export const safe = s => flat(s).replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '') || '名前なし';
 export function path(x) {
   if (x.file) return x.file; const base = DRINK.path.replace('{D}', x.day).replace('{N}', safe(x.name)), used = new Set(S.drinks.filter(o => o !== x).map(o => o.file)), same = on(x.day).filter(o => safe(o.name) === safe(x.name)).indexOf(x);
   let i = same + 1, f; do f = i > 1 ? base.replace(/\.md$/, ` ${i}.md`) : base; while (used.has(f) && i++ < 99); return f;

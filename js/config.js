@@ -70,6 +70,7 @@ export const NOTE_LOG = { each: 6, days: 14, lost: 20, pause: 3000 };
 export const PHOTO = { side: 1280, quality: 0.7, max: 10, keep: 30, place: 'Obsidian → secretary → diary → photos' };
 // お酒：種類／前に飲んだ銘柄の候補の数／1杯1ファイルの保存先（{D}=日付、{N}=銘柄）
 export const DRINK = { types: ['ワイン', '日本酒', 'ビール', '焼酎', 'ウイスキー', 'カクテル', 'ほか'], shown: 5, path: 'logs/drinks/{D} {N}.md' };
+export const BOOK = { status: ['読書中', '読了', '中断'], path: 'reading/{N}.md' };   // 読書ノート：状態の名前／1冊1ファイルの保存先（{N}=書名）
 export const MUSIC = 'https://music.youtube.com/';        // 音楽のリンクを決めていない種類で開く所
 export const KINDLE = 'kindle://home';                    // Kindleのアプリ（アプリが要る）
 export const X_LINK = 'twitter://timeline';               // Xのアプリのタイムライン（アプリが要る）

@@ -179,7 +179,7 @@ function finish(o) {
   fin = o;
   $('fHead').textContent = o.id ? '記録を直す' : o.manual ? '時間を足す' : 'おつかれさま';
   $('fMin').value = o.min; $('fTitle').value = o.title; $('fMemo').value = o.memo || ''; $('fDrop').hidden = !!o.manual;
-  const box = $('fKinds'); box.className = 'kinds'; kinds(box, () => fin.kind, k => { fin.kind = k; });
+  const box = $('fKinds'); box.className = 'kinds'; kinds(box, () => fin.kind, k => { fin.kind = k; more(); }); const more = () => $('fMore').replaceChildren(...(o.id ? [] : run('finish', fin, api))); more();
   $('fin').returnValue = ''; $('fin').showModal(); $('fSave').focus();
 }
 $('stop').onclick = () => { const r = S().running; finish({ kind: r.kind, title: r.title, min: Math.max(1, Math.round(elapsed(r) / 60000)), start: r.start, day: dayOf(r.start) }); };
@@ -190,9 +190,10 @@ $('fin').onclose = () => {
   const min = Math.min(1440, Math.max(0, Math.round(Number($('fMin').value)) || 0));
   const x = { kind: o.kind, title: $('fTitle').value.trim(), memo: $('fMemo').value.trim(), min, day: o.day, ...(o.start && { start: o.start }) }, sum = () => S().sessions.reduce((p, s) => p + s.min, 0), before = sum();
   if (v === 'save' && min) o.id ? st.updateSession(o.id, x) : st.addSession(x);
-  if (o.manual) return logView();
+  const kept = v === 'save' && min && !o.id ? S().sessions.at(-1) : null;
+  if (o.manual) { logView(); if (kept) run('saved', kept, api); return; }
   S().running = null; st.save(); awake(false); document.body.classList.remove('paused'); go('home');
-  if (v === 'save' && min) { const l = run('done', before, sum()); say('done'); if (l.length) { $('line').textContent = l[1]; ch.face(l[0]); } ch.pose('normal', 'hop'); ch.cheer($('line').textContent); LOOK.art?.flash('done'); }
+  if (v === 'save' && min) { const l = run('done', before, sum()); say('done'); if (l.length) { $('line').textContent = l[1]; ch.face(l[0]); } ch.pose('normal', 'hop'); ch.cheer($('line').textContent); LOOK.art?.flash('done'); run('saved', kept, api); }
 };
 
 /* ---- きろく ---- */

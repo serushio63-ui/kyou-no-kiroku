@@ -4,19 +4,11 @@ import { DRINK } from '../config.js';
 import { photosOf, uri } from '../obsidian.js';
 import { thumb } from './photo.js';
 import * as k from '../drinks.js';
-import { $, el, button, md } from '../ui.js';
+import { $, el, button, md, choice, field, star } from '../ui.js';
 let edit = null, urls = [];
-const star = n => n ? '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n)) : '';
-const field = (name, attrs) => { const l = el('label', 'block', name), i = el('input'); Object.assign(i, { type: 'text', autocomplete: 'off' }, attrs); l.append(i); return [l, i]; };
-// 1つだけ選ぶボタンの列。もう一度押すと外れる
-function choice(name, list, value) {
-  const box = el('div', 'choice'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', name); box.value = value;
-  const all = list.map(([v, text, label]) => { const b = button('', text, () => { box.value = box.value === v ? '' : v; box.show(); }); if (label) b.setAttribute('aria-label', label); b.dataset.v = v; return b; });
-  box.show = () => all.forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(box.value))); box.append(...all); box.show(); return box;
-}
 function close() { $('drink')?.close(); }
 async function open(d, api, x) {
-  let dlg = $('drink'); if (!dlg) { dlg = el('dialog'); dlg.id = 'drink'; dlg.setAttribute('aria-labelledby', 'dkHead'); document.body.append(dlg); dlg.onclose = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; edit = null; }; }
+  let dlg = $('drink'); if (!dlg) { dlg = el('dialog', 'sheet'); dlg.id = 'drink'; dlg.setAttribute('aria-labelledby', 'dkHead'); document.body.append(dlg); dlg.onclose = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; edit = null; }; }
   const me = edit = {}, h = el('h2', '', x ? 'お酒の記録を直す' : `${md(d)}のお酒`), msg = el('p', 'msg'), prev = el('p', 'msg'), sug = el('div', 'choice'); h.id = 'dkHead'; msg.setAttribute('role', 'alert');
   const [nl, name] = field('銘柄', { maxLength: 60, value: x?.name || '', placeholder: 'これだけでも記録できます' }), [cl, cups] = field('杯数', { type: 'number', inputMode: 'numeric', min: 1, max: 99, value: x?.cups || 1 }), [yl, price] = field('合計の値段（円）', { type: 'number', inputMode: 'numeric', min: 0, value: x?.price || '' });
   const [pl, place] = field('店の名前', { maxLength: 40, value: x?.place || '' }), [wl, who] = field('誰と（、で区切る）', { maxLength: 80, value: x?.who.join('、') || '' }), [ml, memo] = field('ひとこと', { maxLength: 200, value: x?.memo || '' });
