@@ -1,6 +1,7 @@
 // キャラクターの表示。素体に目・口・頬を重ねて表情を作り、ポーズは動きで付ける。
 // 着せ替えファイルに scenes があれば、タイマー中と記録できた時に一枚絵を出す。
 import { LOOK, LOOKS, wear } from './looks/index.js';
+import { put } from './ui.js';
 const FACES = {
   normal: [], joy: ['eyes_smile', 'blush'], wink: ['eyes_wink'], calm: ['mouth_smile'], shy: ['eyes_half', 'mouth_smile', 'blush'],
   sleepy: ['eyes_half', 'mouth_o'], rest: ['eyes_closed', 'mouth_smile'], wow: ['mouth_o', 'blush'],
@@ -56,7 +57,7 @@ function showEye(e) { for (const k of EYES) simg[k]?.classList.toggle('off', k !
 // 記録できた時の一枚絵。少しすると自分で消える。触っても消える
 export function cheer(text) {
   if (!done) return;
-  $('cheerText').textContent = text; $('cheer').hidden = false; clearTimeout(cheering); cheering = setTimeout(uncheer, 5500);
+  put($('cheerText'), text); $('cheer').hidden = false; clearTimeout(cheering); cheering = setTimeout(uncheer, 5500);
 }
 export function uncheer() { clearTimeout(cheering); $('cheer').hidden = true; }
 function show(list) { for (const k of NAMES) img[k]?.classList.toggle('off', !list.includes(k)); }

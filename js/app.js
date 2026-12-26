@@ -9,7 +9,7 @@ import * as rv from './review.js';
 import { streak, nights } from './review.js';
 import { ALL, on, run } from './features/index.js';
 import { BASE_KINDS, RECENT_TITLES } from './config.js';
-import { $, el, button, clock2 } from './ui.js';
+import { $, el, button, clock2, put } from './ui.js';
 import { LOOK, LOOKS, wear } from './looks/index.js';
 import * as sound from './sound.js';
 import * as movie from './movie.js';
@@ -24,7 +24,7 @@ let drawn = '', view = 'home', kind = KINDS[S().last.kind]?.start ? S().last.kin
 function say(k, where = 'line') {
   const [f, own, p, once] = pick(...[k].flat()), v = sound.next(k), text = v?.cap || own, line = $(where);
   // 声を先に選び、その言葉を最初から出す（あとから書き換えると吹き出しが乱れる）。鳴らす前に別の言葉へ替わっていたら、声は出さない
-  line.textContent = text; line.classList.toggle('long', text.length > 42); ch.face(f); clips.talk(text);
+  put(line, text); line.classList.toggle('long', text.length > 42); ch.face(f); clips.talk(text);
   if (v) sound.play(v, s => line.textContent === text && clips.talk(text, s * 1000));
   return [p, once];
 }
@@ -151,7 +151,7 @@ function begin(kind, title, goal = 0, music = false) {
 function putNote(d, text) { st.day(d).note = text; const ok = st.save(); if (view === 'log' && d === cur) { $('note').value = text; refresh(); if (!ok) $('msg').textContent = FULL; } return ok; }
 function told(d, key, text) {
   const said = key && LINES[key]?.length;
-  if (view === 'home') { home(); if (said) ch.pose(say(key)[0], 'nod'); else $('line').textContent = text; }
+  if (view === 'home') { home(); if (said) ch.pose(say(key)[0], 'nod'); else put($('line'), text); }
   else if (view === 'log' && d === cur) { $('msg').textContent = text; $('send').scrollIntoView({ block: 'center' }); }
 }
 const FULL = '保存できませんでした。端末の空き容量を確かめてください。';
@@ -198,7 +198,7 @@ $('fin').onclose = () => {
   const kept = v === 'save' && min && !o.id ? S().sessions.at(-1) : null;
   if (o.manual) { logView(); if (kept) run('saved', kept, api); return; }
   S().running = null; st.save(); awake(false); document.body.classList.remove('paused'); go('home');
-  if (v === 'save' && min) { const l = run('done', before, sum()); say('done'); if (l.length) { $('line').textContent = l[1]; ch.face(l[0]); } ch.pose('normal', 'hop'); ch.cheer($('line').textContent); cutIn('done'); run('saved', kept, api); }
+  if (v === 'save' && min) { const l = run('done', before, sum()); say('done'); if (l.length) { put($('line'), l[1]); ch.face(l[0]); } ch.pose('normal', 'hop'); ch.cheer($('line').textContent); cutIn('done'); run('saved', kept, api); }
 };
 
 /* ---- きろく ---- */

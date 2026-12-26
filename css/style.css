@@ -216,7 +216,7 @@ html:has(body:is([data-view=home],[data-view=timer])){overflow:hidden}:is(#home,
 /* 音の設定 */
 #sound h3{margin:16px 0 0;font:700 15px/1.5 var(--serif)}.sounds{list-style:none;margin:0;padding:0}.sounds li{display:flex;align-items:center;gap:2px;min-height:48px;border-bottom:1px solid var(--line)}.sounds span{flex:1;overflow:hidden}.sounds small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub);font-size:12px}
 .sounds .text{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 9px;margin:0;font-size:14px}.sounds .file input{position:absolute;opacity:0;width:1px;height:1px}
-.vol{display:flex;align-items:center;gap:14px;min-height:44px;font-size:14px}.vol input{flex:1;padding:0;height:44px;accent-color:var(--k)}
+.vol{display:flex;align-items:center;gap:14px;min-height:44px;font-size:14px}.vol output{min-width:3em;text-align:right;font-variant-numeric:tabular-nums}.vol input{flex:1;min-width:0;padding:0;height:44px;accent-color:var(--k)}
 /* 作業中の動画 */
 .movie{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}body[data-movie] #scene>span{display:none}
 body[data-view=timer][data-movie] #scene{opacity:1;visibility:visible;pointer-events:auto}

@@ -71,8 +71,9 @@ body .dock:has(#quick:empty) .tiles{bottom:calc(100% + 20px)}   /* 名札に掛�
 /* 動く絵（clips.js）：左の顔は絵の上に動画を重ね、カットインは画面いっぱいの帯で見せる */
 .bust.under{visibility:hidden}.bust.live{object-position:50% 20%}.bust.live+.say{margin-left:84px;padding-left:50px}
 /* 切り抜きの顔：四角く切らず、肩まで出して下の帯に立たせる */
-.talk:has(.bust.cut){min-height:158px}.bust.cut{width:150px;height:auto;aspect-ratio:528/604;bottom:0;object-fit:contain;object-position:50% 100%;clip-path:none}.talk .bust.cut+.say{margin-left:112px;padding-left:44px}.talk .bust.cut+.say .tag{left:34px}.talk .bust.cut+.say{min-height:116px}.line.long{font-size:13px;line-height:1.5}   /* 行数が変わっても吹き出しの形を変えない */
-@media (max-height:760px){.talk:has(.bust.cut){min-height:138px}.bust.cut{width:118px}.talk .bust.cut+.say{margin-left:86px;padding-left:38px}}@media (max-height:600px){.talk .bust.cut+.say{min-height:130px}}
+.talk:has(.bust.cut){min-height:122px}#home .dock:has(.bust.cut) #quick{margin-left:134px;padding-left:6px}#home .dock:has(.bust.cut):has(#quick:empty) .talk{min-height:166px}   /* 頭はボタンの列の左に収め、上の札を押し上げない */
+.bust.cut{width:150px;height:auto;aspect-ratio:528/604;bottom:0;object-fit:contain;object-position:50% 100%;clip-path:none}.talk .bust.cut+.say{margin-left:112px;padding:20px 14px 12px 35px}.talk .bust.cut+.say .tag{left:34px}.talk .bust.cut+.say{min-height:116px}.line.long{font-size:13px;line-height:1.5}   /* 行数が変わっても吹き出しの形を変えない */
+@media (max-height:760px){.talk:has(.bust.cut){min-height:116px}#home .dock:has(.bust.cut) #quick{margin-left:106px}#home .dock:has(.bust.cut):has(#quick:empty) .talk{min-height:136px}.bust.cut{width:118px}.talk .bust.cut+.say{margin-left:86px;padding:17px 12px 9px 31px;min-height:98px}}@media (max-height:600px){.talk:has(.bust.cut){min-height:119px}.talk .bust.cut+.say{min-height:104px}}
 #clipCut{position:fixed;z-index:61;inset:0;display:grid;place-items:center;overflow:hidden;background:rgb(0 0 0/.72)}#clipCut video{display:block;width:100%;max-height:100%;object-fit:cover;border:solid #fff;border-width:6px 0;clip-path:polygon(0 5%,100% 0,100% 95%,0 100%)}
 /* 会話の窓 */
 .talk{position:relative;min-height:112px;display:flex;align-items:flex-end}
@@ -82,7 +83,7 @@ body .dock:has(#quick:empty) .tiles{bottom:calc(100% + 20px)}   /* 名札に掛�
 .say::before,.say::after{content:"";position:absolute;z-index:-1;inset:0;background:#fff;clip-path:polygon(3% 14%,99% 0,100% 94%,0 100%)}
 .say::after{inset:4px 4px 5px 5px;background:#000}
 .tag{position:absolute;top:-6px;left:26px;padding:4px 18px 4px 12px;z-index:2;background:#fff;color:#000;font:400 14px/1.3 var(--cut);rotate:-5deg;clip-path:polygon(0 14%,100% 0,92% 100%,3% 92%)}.bust:not([hidden])+.say .tag{left:40px}
-.line{font:700 14.5px/1.6 var(--serif);text-shadow:none}#timer .line{text-align:left}
+.line{font:700 14.5px/1.6 var(--serif);text-shadow:none;text-wrap:wrap}.ph{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}#timer .line{text-align:left}
 
 /* ---- タイマー：赤地に大きな絵、黒い刃の上に大きな時間 ---- */
 :root{--dg:min(41vw,19dvh);--e0:57%;--gap:12px;--btn:54px;--more:0px;--aim:0px;--edge:var(--e0)}

@@ -19,3 +19,19 @@ export function kanji(n) {
   [...String(n)].reverse().forEach((c, i) => { if (c !== '0') s = (c === '1' && i ? '' : D[c]) + U[i] + s; });
   return s;
 }
+
+// 日本語を言葉の区切りでだけ折れるようにして入れる（文字そのものは変えない）。折る場所：句読点の後、助詞など平仮名から漢字・カタカナへ移る所
+const seg = globalThis.Intl?.Segmenter && new Intl.Segmenter('ja', { granularity: 'word' });
+export function phrases(t) {
+  const at = seg && new Set([...seg.segment(t)].map(s => s.index)), out = [''];
+  for (let i = 0; i < t.length; i++) {
+    const a = t[i - 1], b = t[i], hira = c => /[ぁ-ん]/.test(c || '');
+    const cut = i && !/[、。！？…」』）ー\s]/.test(b) && (/[、。！？…」』）\s]/.test(a)
+      || (!at || at.has(i)) && (/[「『（]/.test(b) || /[をはがも]/.test(a) && hira(b) && !/^(です|ます|でし|でも|まで|から|より|なら|なっ|なり|なる|なく|ない|あり|ある|あっ|しれ|[うんのとにへやるっらりれろ])/.test(t.slice(i))
+        || a === 'て' && /^(しま|くださ|くれ|もら|おき|いき|いませ)/.test(t.slice(i)) || a === 'に' && /^(しま|なり|なっ)/.test(t.slice(i))
+        || hira(a) && !hira(b) && !/^(すり|やり)$/.test(t.slice(i - 2, i)) && !(/[おご]/.test(a) && !hira(t[i - 2])) && (hira(t[i - 2]) || /[をはがにのともでへやく]/.test(a))));
+    if (cut) out.push(''); out[out.length - 1] += b;
+  }
+  return out;
+}
+export function put(e, t) { const s = el('span', 'ph'); phrases(t).forEach((p, i) => s.append(...(i ? [el('wbr')] : []), p)); e.replaceChildren(s); }

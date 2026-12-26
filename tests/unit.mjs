@@ -82,4 +82,4 @@ console.log('ok');
 const ka=(await imp('looks/kasumi-lines.js')).default,own=new Set;
 for(const k of l.KEYS)assert(ka[k]?.length||k==='koishiday',`かすみに ${k} が無い`);
 for(const k in ka)for(const x of ka[k]){assert([...FACE,'serious','sad','flushed','ouch'].includes(x[0])&&PO.includes(x[2]),x[1]);assert([...x[1]].length<=48,x[1]);assert(!seen.has(x[1])&&!own.has(x[1]),x[1]);own.add(x[1])}
-console.log('かすみのせりふ',own.size);
+for(const k of [...Array(12)].map((_,i)=>`m${i+1}`).concat([...Array(7)].map((_,i)=>`w${i}`),'life'))assert(ka[k]?.length>=4,k);console.log('かすみのせりふ',own.size);

@@ -118,7 +118,7 @@ export const LINES = LOOK.lines || KOISHI, KEYS = Object.keys(KOISHI);
 const recent = [];
 export const pick = (...ks) => {
   const all = ks.flatMap(k => LINES[k] || []), fresh = all.filter(l => !recent.slice(-Math.floor(all.length * .6)).includes(l)), l = fresh[Math.floor(Math.random() * fresh.length)] || all[0] || ['normal', '……'];
-  recent.push(l); if (recent.length > 40) recent.shift();
+  recent.push(l); if (recent.length > 160) recent.shift();
   return l;
 };
 export const mood = (h = new Date().getHours()) => h < 4 ? 'late' : h < 11 ? 'morning' : h < 18 ? 'day' : h < 23 ? 'night' : 'late';

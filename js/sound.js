@@ -5,7 +5,7 @@ import { S } from './store.js';
 import { LOOK } from './looks/index.js';
 const BGM = { home: 'ホーム', timer: 'タイマー中' };
 const VOICE = { tap: '話しかけた時', start: '始めた時', pause: 'ひと休みの時', goal: 'めやすの時間', done: '記録できた時', taskDone: 'やることを終えた時', wake: '起きた時', sleep: '寝る時' };
-const MAX = 40e6, KEY = 'kiroku-sound', set = { on: true, bgm: .35, voice: .9 };
+const MAX = 40e6, KEY = 'kiroku-sound', set = { on: true, bgm: .35, voice: .9, mix: .5 };
 try { Object.assign(set, JSON.parse(localStorage.getItem(KEY))); } catch {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch {} };
 
@@ -43,12 +43,12 @@ const cap = f => caps[f.name.replace(/\.[^.]+$/, '')] || '';
 export async function addCaptions(f) {
   const p = JSON.parse(await f.text()), l = p?.format === 'kiroku-captions' && p.lines;
   if (!l || typeof l !== 'object' || !Object.values(l).every(t => typeof t === 'string' && t.length <= 200)) return false;
-  await tx('readwrite', s => s.put(l, slot('captions'))); caps = l; return true;
+  await tx('readwrite', s => s.put(l, slot('captions'))); caps = l; if ($('sound').firstChild) show(); return true;
 }
 // 次に鳴らす声を選ぶ（まだ鳴らさない）。鳴らさない時は null
 export function next(keys, always) {
   const k = [keys].flat().map(k => k === 'taskAll' ? 'taskDone' : k).find(k => VOICE[k] && has(k)); if (!k || !set.on || !ctx) return null;
-  if (!always && files[k].some(cap) && Math.random() < .5) return null;   // 字幕のある声は文字ごと替わるので、半分は声の無いせりふに譲る
+  if (!always && files[k].some(cap) && Math.random() >= set.mix) return null;   // 字幕のある声は文字ごと替わるので、残りは声の無いせりふに譲る
   const list = files[k], pool = list.length > 1 ? list.filter(f => f !== last) : list, f = last = pool[Math.floor(Math.random() * pool.length)];
   return { f, cap: cap(f) };
 }
@@ -99,10 +99,12 @@ const row = (k, name) => {
   li.append(l); li.dataset.k = k; return li;
 };
 const slider = (k, name) => { const l = el('label', 'vol', name), i = el('input'); i.type = 'range'; i.min = 0; i.max = 1; i.step = .05; i.value = set[k]; i.oninput = () => { set[k] = Number(i.value); keep(); volume(); }; l.append(i); return l; };
+// 声ありのせりふの割合（字幕のある声だけが対象）
+const ratio = () => { const l = slider('mix', '声ありの割合'), i = l.querySelector('input'), o = el('output'), w = () => { o.textContent = `${Math.round(set.mix * 100)}%`; i.setAttribute('aria-valuetext', o.textContent); }; i.addEventListener('input', w); w(); l.append(o); return [l, el('p', 'msg', '残りは、声の無い文字だけのせりふになります。0%なら声は出ず、100%なら声のある場面ではいつも声が出ます。')]; };
 export function show() {
   const sw = el('div', 'toggles'), l = el('label'), c = el('input'), list = (o, pre) => { const u = el('ul', 'sounds'); u.append(...Object.entries(o).map(([k, n]) => row(pre + k, n))); return u; };
   c.type = 'checkbox'; c.checked = set.on; c.onchange = () => { set.on = c.checked; keep(); if (!set.on) hush(); bgm(); }; l.append(el('span', '', '音を鳴らす'), c); sw.append(l);
-  $('sound').replaceChildren(sw, el('h3', '', 'BGM'), slider('bgm', '音量'), list(BGM, 'bgm-'), el('h3', '', `${LOOK.who}の声`), slider('voice', '音量'), list(VOICE, ''));
+  $('sound').replaceChildren(sw, el('h3', '', 'BGM'), slider('bgm', '音量'), list(BGM, 'bgm-'), el('h3', '', `${LOOK.who}の声`), slider('voice', '音量'), ...(Object.keys(caps).length ? ratio() : []), list(VOICE, ''));
 }
 export async function init() {
   // 触れた時に音を出せるようにする。画面から離れたら止める
