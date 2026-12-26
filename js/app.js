@@ -101,10 +101,12 @@ function summary(d) {
   $('hStreak').textContent = nights(run);
 }
 const unsent = d => st.hasData(d) && target(d).fresh;
-function chip(text, f, href) {
+// icon があれば文字の代わりに絵を見せ、列の先頭に置く
+function chip(text, f, href, icon, look) {
   const e = document.createElement(href ? 'a' : 'button');
   if (href) e.href = href; else e.type = 'button';
-  e.textContent = text; e.onclick = f; $('quick').append(e);
+  e.onclick = f; if (!icon) { e.textContent = text; $('quick').append(e); return; }
+  e.className = look; e.setAttribute('aria-label', text); e.append(icon); $('quick').prepend(e);
 }
 function home() {
   const d = today(), x = S().days[d] || {}, h = new Date().getHours();
@@ -115,7 +117,7 @@ function home() {
   const stamp = (key, line) => () => { st.day(d)[key] = st.clock(Date.now()); st.save(); home(); const [p] = say(line); ch.pose(p, 'nod'); };
   if (!x.wake && h >= 4 && h < 12) chip('いま起きた', stamp('wake', 'wake'));
   if (!x.sleep && (h >= 21 || h < 4)) chip('もう寝る', stamp('sleep', 'sleep'));
-  for (const c of run('chips', d, api)) chip(c.text, c.act, c.href);
+  for (const c of run('chips', d, api)) chip(c.text, c.act, c.href, c.icon, c.look);
   const y = shift(d, -1);
   for (const [day, name] of [[y, `${dayName(y, '昨日')}の分を送る`], [d, `${dayName(d, '今日')}の分を送る`]])
     if (unsent(day) && (day === y || h >= 21 || h < 4)) chip(name, () => { sent(day); setTimeout(home, 800); }, target(day).url);

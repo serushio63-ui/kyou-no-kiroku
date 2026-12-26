@@ -24,6 +24,9 @@ body[data-motes] #motes i,#motes i{width:5px;height:5px;top:auto;bottom:-10px;bo
 .sum{align-self:stretch;padding-top:7px;text-align:left;border-top:1.5px dashed var(--line)}.sum b{color:var(--ink);font-size:18px}#week{justify-content:start}#week i::before{background:#e3a08c}#week i:last-child::before{background:#d08a00}#hStreak{color:#9a5f10;font-weight:500;letter-spacing:.04em}
 .dock{padding:0 12px calc(var(--sab) + 54px);background:none;gap:8px}
 .dock>.quick{margin-bottom:9px}.quick>*{background:var(--paper);border:1.5px solid #d9a441;box-shadow:0 2px 6px rgb(94 40 30/.18)}
+/* Xのアイコン：封ろうの印 */
+.quick>.xlink{color:#fff6e0;border:0;background:radial-gradient(circle at 36% 28%,#d9793f,#b0502a 62%,#8f3b1f);box-shadow:inset 0 0 0 4px #b0502a,inset 0 0 0 5.5px rgb(255 226 170/.75)}
+.xlink svg{width:16px;height:16px;filter:drop-shadow(0 1px 0 rgb(80 28 12/.7))}
 .say{position:relative;padding:15px 16px 10px;background:var(--paper);border-radius:16px;box-shadow:0 4px 12px rgb(94 40 30/.22)}
 .tag{position:absolute;top:-12px;left:14px;padding:3px 13px;border-radius:12px;background:#5e3a2c;color:#fff3d6;font:500 13px/1.45 var(--serif)}.tag:empty{display:none}
 .line{text-shadow:none}

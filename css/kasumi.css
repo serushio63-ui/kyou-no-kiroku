@@ -52,6 +52,10 @@ body.wide #chara{top:auto;bottom:calc(var(--dock,200px) - 22px);height:min(66dvh
 .dock{padding:0 0 calc(var(--sab) + 52px);background:none;gap:4px}
 .quick{padding:4px 14px 4px;gap:8px}
 .quick>*{border:2px solid #fff;background:#000;color:#fff;transform:skewX(-9deg);font-weight:700;font-size:13.5px;box-shadow:3px 3px 0 var(--red)}
+/* Xのアイコン：切り抜きの札。白い紙に黒い札を重ね、赤い影を落とす */
+.quick>.xlink{position:relative;isolation:isolate;width:50px;height:46px;border:0;border-radius:0;background:none;box-shadow:none;transform:none;filter:drop-shadow(3px 3px 0 var(--red))}
+.xlink::before,.xlink::after{content:"";position:absolute;z-index:-1;inset:0;background:#fff;clip-path:polygon(9% 5%,100% 0,92% 94%,0 100%)}.xlink::after{inset:3px 4px 3px 4px;background:#000}
+.xlink svg{width:22px;height:22px;filter:none;rotate:-8deg}
 /* 操作：赤い影の付いた黒い刃 */
 .tiles{position:absolute;left:0;bottom:calc(100% + 6px);width:58%;max-width:236px;grid-template-columns:1fr!important;gap:0!important}
 .tiles button,.tiles[style*="--n: 4"] button{--p:polygon(0 10%,74% 0,100% 58%,80% 92%,0 100%);display:grid;grid-template-columns:auto 1fr;align-content:center;justify-content:start;align-items:center;gap:1px 8px;min-height:62px;margin-bottom:-3px;padding:6px 40px 6px 13px;border:0;background:none;overflow:visible;text-align:left;isolation:isolate;transform-origin:0 50%;rotate:-6deg;transition:translate .15s}
@@ -63,6 +67,7 @@ body.wide #chara{top:auto;bottom:calc(var(--dock,200px) - 22px);height:min(66dvh
 .tiles .goal{inset:auto 26% 3px 0;height:4px;background:linear-gradient(90deg,#ffd23f calc(var(--g)*100%),rgb(255 255 255/.3) 0)}
 .tiles button:active{background:none;translate:10px 0}.tiles button:active::after{background:#333}
 body .dock:has(#quick:empty) .tiles{bottom:calc(100% + 20px)}   /* 名札に掛からないように */
+@media (orientation:portrait){body .dock:has(.xlink) .tiles{bottom:calc(100% + 17px)}}@media (orientation:portrait) and (max-height:700px){body .dock:has(.xlink) .tiles{bottom:calc(100% + 7px)}.quick:has(.xlink){translate:0 9px}body[data-news] #hMoon{display:none}}   /* Xのアイコンに掛からないように */
 /* 会話の窓 */
 .talk{position:relative;min-height:112px;display:flex;align-items:flex-end}
 .bust{position:absolute;z-index:1;left:0;bottom:4px;width:126px;height:126px;object-fit:cover;object-position:50% 0;clip-path:polygon(0 0,100% 0,100% 84%,72% 100%,0 100%)}   /* 頭は切らず、服の下だけを斜めに落とす */

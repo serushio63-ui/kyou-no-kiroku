@@ -3,7 +3,7 @@
 //   lines(d)    ホームの挨拶に混ぜる、せりふの key の配列
 //   special(d)  特別な日のせりふの key（優先して出る）
 //   tap()       触った時のせりふの key
-//   chips(d, api)   ホームの小さなボタン [{ text, act, href }]
+//   chips(d, api)   ホームの小さなボタン [{ text, act, href, icon, look }]。icon（絵の要素）があれば、文字の代わりに列の先頭へ。look は class
 //   ready(k, api)   はじめる窓に足す要素（k=種類）
 //   setup(api)      設定の「音楽」に足す要素
 //   home(d, api)    ホームを描いた後の飾りつけ（オフの時は off() が呼ばれる）

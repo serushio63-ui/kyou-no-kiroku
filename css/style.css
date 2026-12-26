@@ -75,6 +75,9 @@ body.paused #scene>span{filter:brightness(.72)}
 .tiles button:active{background:color-mix(in srgb,var(--kc) 30%,transparent)}
 .quick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.quick:empty{display:none}
 .quick>*{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 13px;border-radius:22px;border:1px solid var(--line);background:rgb(13 18 54/.6);color:var(--ink);text-decoration:none;font-size:14px}
+/* Xのアイコン：夜空のガラス玉。縁は「はじめる」と同じ色の流れ */
+.quick>.xlink{width:44px;height:44px;padding:0;justify-content:center;border:1.5px solid transparent;border-radius:50%;background:radial-gradient(circle at 34% 24%,#3c4f9c,#141b4a 58%,#0b1030) padding-box,linear-gradient(135deg,#8fe5ff,#b9b2ff 55%,#f3b4e0) border-box;box-shadow:inset 0 0 9px rgb(140 200 255/.4)}
+.xlink svg{width:18px;height:18px;fill:currentColor;filter:drop-shadow(0 0 4px rgb(160 215 255/.8))}.xlink:active{scale:.92}
 .kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}
 /* 尖頭アーチの窓 */
 .kinds button{--c:var(--kc);position:relative;height:52px;padding:10px 0 0;border-radius:50% 50% 10px 10px/62% 62% 10px 10px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:linear-gradient(color-mix(in srgb,var(--c) 16%,transparent),transparent);font:500 15px/1 var(--serif);color:var(--sub);transition:.25s}
