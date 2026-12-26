@@ -30,10 +30,10 @@ body:is([data-view=plan],[data-view=log],[data-view=review],[data-view=setup]) #
 /* ---- ホーム：左に日付と操作、右に立ち姿、下に会話の窓 ---- */
 #chara{right:calc((100vw - var(--w))/2 - 14px);top:calc(var(--sat) + 8px);height:calc(100dvh - var(--sat) - var(--dock,200px) + 34px);max-height:none;max-width:74vw;object-fit:contain;transform-origin:60% 100%;transform:translateX(var(--x,0)) rotate(var(--r,0deg)) scale(var(--s,1));-webkit-mask:none;mask:none}
 #body{filter:none}#body img{inset:auto 0 0 auto;width:100%;height:100%;object-fit:contain;object-position:100% 100%}
-/* 立ち絵はいつも全身。wide：横に広い絵は、裾を操作の後ろへ流す */
-#chara{height:calc(100dvh - var(--sat) - var(--dock,200px) + 26px)}
-body.wide #chara{top:auto;bottom:calc(var(--dock,200px) - 22px);height:min(66dvh,560px);max-width:none;right:calc((100vw - var(--w))/2 - 2px)}
-#chara.tilt{--r:-2deg;--x:0}#chara.close{--s:1.06;--x:0}#chara:is(.back,.turn){--s:.95;--x:3%}
+/* 立ち絵はいつも全身：頭はニュースの帯の下、足先はボタンの列の上に収める。wide：横に広い絵は、裾だけを操作の後ろへ流す */
+#chara{height:calc(100dvh - var(--sat) - var(--dock,200px) - 10px)}
+body.wide #chara{top:auto;bottom:calc(var(--dock,200px) + 2px);height:min(66dvh,560px,100dvh - var(--sat) - var(--dock,200px) - 12px);max-width:none;right:calc((100vw - var(--w))/2 - 2px)}
+#chara.tilt{--r:-2deg;--x:0}#chara.close{--s:1.01;--x:0}#chara:is(.back,.turn){--s:.95;--x:3%}
 .top{flex-direction:column;align-items:flex-start;gap:6px;padding:calc(var(--sat) + 10px) 0 0 12px;text-shadow:none;width:fit-content;max-width:56%}
 .top>div{display:flex;flex-direction:column;align-items:flex-start}
 #hud{rotate:-7deg;margin:4px 0 8px 2px;color:#000}
@@ -50,12 +50,14 @@ body.wide #chara{top:auto;bottom:calc(var(--dock,200px) - 22px);height:min(66dvh
 .sum b{font:400 21px/1.1 var(--num);letter-spacing:.02em}#week{justify-content:start}#week i{height:32px}#week i::before{background:#fff}#week i:last-child::before{background:var(--red)}
 #hStreak{color:#ffd23f;font:800 13px/1.5 var(--serif);letter-spacing:0}
 .dock{padding:0 0 calc(var(--sab) + 52px);background:none;gap:4px}
-.quick{padding:4px 14px 4px;gap:8px}
-.quick>*{border:2px solid #fff;background:#000;color:#fff;transform:skewX(-9deg);font-weight:700;font-size:13.5px;box-shadow:3px 3px 0 var(--red)}
+/* 見た目は細く、押せる高さは44pxのまま */
+.quick{padding:0 14px;gap:8px}
+.quick>*{position:relative;isolation:isolate;border:0;background:none;color:#fff;transform:skewX(-9deg);font-weight:700;font-size:13px}
+.quick>:not(.xlink)::before{content:"";position:absolute;z-index:-1;inset:5px 0;border:2px solid #fff;background:#000;box-shadow:3px 3px 0 var(--red)}
 /* Xのアイコン：切り抜きの札。白い紙に黒い札を重ね、赤い影を落とす */
-.quick>.xlink{position:relative;isolation:isolate;width:50px;height:46px;border:0;border-radius:0;background:none;box-shadow:none;transform:none;filter:drop-shadow(3px 3px 0 var(--red))}
-.xlink::before,.xlink::after{content:"";position:absolute;z-index:-1;inset:0;background:#fff;clip-path:polygon(9% 5%,100% 0,92% 94%,0 100%)}.xlink::after{inset:3px 4px 3px 4px;background:#000}
-.xlink svg{width:22px;height:22px;filter:none;rotate:-8deg}
+.quick>.xlink{position:relative;isolation:isolate;width:44px;height:44px;border:0;border-radius:0;background:none;box-shadow:none;transform:none;filter:drop-shadow(3px 3px 0 var(--red))}
+.xlink::before,.xlink::after{content:"";position:absolute;z-index:-1;inset:4px 0;background:#fff;clip-path:polygon(9% 5%,100% 0,92% 94%,0 100%)}.xlink::after{inset:7px 4px;background:#000}
+.xlink svg{width:19px;height:19px;filter:none;rotate:-8deg}
 /* 操作：赤い影の付いた黒い刃 */
 .tiles{position:absolute;left:0;bottom:calc(100% + 6px);width:58%;max-width:236px;grid-template-columns:1fr!important;gap:0!important}
 .tiles button,.tiles[style*="--n: 4"] button{--p:polygon(0 10%,74% 0,100% 58%,80% 92%,0 100%);display:grid;grid-template-columns:auto 1fr;align-content:center;justify-content:start;align-items:center;gap:1px 8px;min-height:62px;margin-bottom:-3px;padding:6px 40px 6px 13px;border:0;background:none;overflow:visible;text-align:left;isolation:isolate;transform-origin:0 50%;rotate:-6deg;transition:translate .15s}
@@ -67,7 +69,7 @@ body.wide #chara{top:auto;bottom:calc(var(--dock,200px) - 22px);height:min(66dvh
 .tiles .goal{inset:auto 26% 3px 0;height:4px;background:linear-gradient(90deg,#ffd23f calc(var(--g)*100%),rgb(255 255 255/.3) 0)}
 .tiles button:active{background:none;translate:10px 0}.tiles button:active::after{background:#333}
 body .dock:has(#quick:empty) .tiles{bottom:calc(100% + 20px)}   /* 名札に掛からないように */
-@media (orientation:portrait){body .dock:has(.xlink) .tiles{bottom:calc(100% + 17px)}}@media (orientation:portrait) and (max-height:700px){body .dock:has(.xlink) .tiles{bottom:calc(100% + 7px)}.quick:has(.xlink){translate:0 9px}body[data-news] #hMoon{display:none}}   /* Xのアイコンに掛からないように */
+@media (orientation:portrait){body .dock:has(.xlink) .tiles{bottom:calc(100% + 17px)}}@media (orientation:portrait) and (max-height:700px){body .dock:has(.xlink) .tiles{bottom:calc(100% + 10px)}.quick:has(.xlink){translate:0 2px}body[data-news] #hMoon{display:none}}   /* Xのアイコンに掛からないように */
 /* 動く絵（clips.js）：左の顔は絵の上に動画を重ね、カットインは画面いっぱいの帯で見せる */
 .bust.under{visibility:hidden}.bust.live{object-position:50% 20%}.bust.live+.say{margin-left:84px;padding-left:50px}
 /* 切り抜きの顔：四角く切らず、肩まで出して下の帯に立たせる */

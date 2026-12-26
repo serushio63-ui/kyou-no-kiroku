@@ -8,7 +8,7 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | せりふを足す・直す（こいし） | `js/lines.js` の該当する key に1行 |
 | 見た目（こいし／かすみ）ごとの言葉・呼び名・種類の色・絵の並べ方 | `js/looks/〇〇.js`。増やす時は `js/looks/index.js` に1行と、`index.html` 先頭の切り替え |
 | かすみのせりふ | `js/looks/kasumi-lines.js`（key は `js/lines.js` とそろえる） |
-| かすみの服装（季節の割り当て、選ぶ小窓、カットイン） | `js/looks/kasumi.js`。服の絵は着せ替えファイルの `outfits`（`id,name,faces,figure`。右の立ち絵はいつも全身で、`figure` を持つ制服と怪盗服だけ。左の顔は服装で変わる）、カットインは `cuts`（`start,goal,done`）、作業中の絵は `timer`、記録できた時の決め絵は `clear`（どちらも無ければ立ち絵） |
+| かすみの服装（季節の割り当て、選ぶ小窓、カットイン） | `js/looks/kasumi.js`。服の絵は着せ替えファイルの `outfits`（`id,name,faces,figure`。右の立ち絵はいつも全身で、`figure` を持つ制服と怪盗服だけ。左の顔は服装で変わる）、動く絵の服（`js/clips.js` の `WEAR`）も同じ小窓に並び、選んだ服がいつも優先。カットインは `cuts`（`start,goal,done`）、作業中の絵は `timer`、記録できた時の決め絵は `clear`（どちらも無ければ立ち絵） |
 | 持ちこみの見た目（名前・せりふ・絵を着せ替えファイルから受け取る） | `js/looks/own.js`（ファイルの形は先頭の説明）と `css/own.css`。中の言葉や絵を変えるのは、リポジトリではなく着せ替えファイルのほう |
 | BGMと声（場面、鳴らし方、設定） | `js/sound.js` の `BGM` と `VOICE`。音声ファイルは端末にだけ置く |
 | 音楽を流してはじめる（リンクの設定、開き方） | `js/features/music.js`。最初に開く所は `js/config.js` の `MUSIC` |

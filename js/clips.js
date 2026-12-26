@@ -1,6 +1,6 @@
 // 動く絵：利用者が選んだ短い動画を、左の顔（待っている時・話している時）と、場面のカットインに使う。音は鳴らさない（声は sound.js）。
 // ファイルは端末の中だけに置く（置き場所は sound.js と同じ、見た目ごとに別）。リポジトリにもバックアップにも入れない。
-// 顔は、背景が透明な動く絵（WebP）なら、切り抜きのまま肩まで大きく出す。服ちがい（clip-idle-jersey.webp など）は、開くたびに入れ替わる。
+// 顔は、背景が透明な動く絵（WebP）なら、切り抜きのまま肩まで大きく出す。服ちがい（clip-idle-jersey.webp など）は、選んだ服に合わせる。選んだ服の動く絵が無ければ着せ替えの絵のまま、「おまかせ」なら開くたびに入れ替わる。
 // まとめて読み込む時は名前で振り分ける：clip-idle.mp4 / clip-talk.mp4 / clip-start.mp4 … と、voice-tap-1.m4a のような声、声の字幕 voice-lines.json。
 import { $, el, button } from './ui.js';
 import { LOOK } from './looks/index.js';
@@ -17,8 +17,11 @@ function set(k, f) { if (urls[k]) URL.revokeObjectURL(urls[k]); delete urls[k]; 
 
 /* ---- 左の顔 ---- */
 function drop() { face?.remove(); for (const e of Object.values(pics)) e.remove(); pics = {}; face = null; }
+// 選んだ服の動く絵。{ id, name } → '-jersey' など（制服は ''）。おまかせなら null
+const chosen = () => { const o = LOOK.art.clip?.(); return !o ? null : o.id === 'uni' ? '' : `-${Object.keys(WEAR).find(w => w === o.id || WEAR[w] === o.name) || o.id}`; };
 function show(k) {
-  const img = can() && LOOK.art.bust(), key = [k + wear, 'idle' + wear, k, 'idle'].find(x => urls[x]), src = !still.matches && urls[key]; if (!img) return;
+  const own = can() ? chosen() : null; if (own !== null) wear = own; else if (wear && !urls[`idle${wear}`]) change();
+  const img = can() && LOOK.art.bust(), key = [k + wear, 'idle' + wear, ...(own === null ? [k, 'idle'] : [])].find(x => urls[x]), src = !still.matches && urls[key]; if (!img) return;
   if (!src || img.hidden) { drop(); img.classList.remove('under'); return; }
   const pic = isPic(files[key]), was = face;
   if (pic) {
@@ -83,6 +86,9 @@ export function setup() {
 }
 export async function init() {
   if (!can()) return;
+  // 服を選ぶ小窓（looks/）へ、入っている服ちがいを教え、選び直した時に描き直す
+  LOOK.art.clips = () => Object.entries(WEAR).filter(([w]) => urls[`idle-${w}`]).map(([id, name]) => ({ id, name, src: isPic(files[`idle-${id}`]) ? urls[`idle-${id}`] : '' }));
+  LOOK.art.dressed = () => { if (chosen() === null) change(); show('idle'); };
   try { for (const k of Object.keys(CLIP)) { const f = await tx('readonly', s => s.get(slot(k))); if (f?.buf) set(k, f); } } catch {}
   document.addEventListener('visibilitychange', () => { if (document.hidden) { face?.pause?.(); stop(); } else { change(); show('idle'); } });
   change(); show('idle');

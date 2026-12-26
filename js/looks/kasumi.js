@@ -9,26 +9,31 @@ let today, pack = null, bust, now = 'normal', flashing, shown = '';
 
 /* ---- 服装：右はいつも全身（制服か怪盗服）。左の顔は、制服なら制服や私服、怪盗服なら怪盗 ---- */
 const WEAR = 'kiroku-kasumi', THIEF = ['thief', 'violet'];   // 着せ替えファイルの outfits のうち、怪盗のもの
-let choice = {}; try { choice = JSON.parse(localStorage.getItem(WEAR)) || {}; } catch {}   // { fig: 右, uni: 制服の時の左, thief: 怪盗の時の左 }。uni は auto=季節におまかせ
+let choice = {}; try { choice = JSON.parse(localStorage.getItem(WEAR)) || {}; } catch {}   // { fig: 右, uni: 制服の時の左, thief: 怪盗の時の左 }。uni は auto=季節におまかせ、mix=動く絵の服が開くたびに替わる（動く絵がある時の初期値）、clip:〇〇=動く絵だけの服
 if (choice.id) choice = THIEF.includes(choice.id) ? { fig: 'thief', thief: choice.id } : { uni: choice.id };   // 前の形から移す
 const outfits = () => pack ? [{ id: 'uni', name: '制服', faces: pack.faces, figure: pack.figure }, ...(pack.outfits || [])] : [];
 const thief = () => outfits().find(o => o.id === 'thief' && o.figure), fig = () => choice.fig === 'thief' && thief() ? 'thief' : 'uni';
 const closet = () => outfits().filter(o => THIEF.includes(o.id) === (fig() === 'thief'));
 // 季節におまかせ：上から順に、当てはまって絵もあるもの。[服, (月, 日, 土日か) => 着るか]
 const SEASON = [['kimono', (m, d) => m === 1 && d <= 3], ['beach', (m, d, off) => m >= 6 && m <= 9 && off], ['summer', m => m >= 6 && m <= 9], ['knit', (m, d, off) => (m === 12 || m <= 2) && off], ['coat', m => m === 1], ['scarf', m => m === 12 || m === 2], ['sport', (m, d, off) => off]];
+const moving = () => (art.clips?.() || []).filter(c => !closet().some(o => o.id === c.id || o.name === c.name));   // 動く絵だけにある服
+function pickId() {
+  const id = choice[fig()], all = closet(); if (fig() === 'uni') { if (id === 'auto') return id; if ((!id || id === 'mix') && art.clips?.().length) return 'mix'; if (moving().some(c => `clip:${c.id}` === id)) return id; }
+  return (all.find(o => o.id === id) || all[0])?.id;
+}
 function outfit() {
-  const all = closet(), id = choice[fig()], find = id => all.find(o => o.id === id);
+  const all = closet(), id = pickId(), find = id => all.find(o => o.id === id);
   if (id !== 'auto') return find(id) || all[0];
   const [, m, d] = today().split('-').map(Number), off = new Date(`${today()}T12:00`).getDay() % 6 === 0;
   for (const [id, when] of SEASON) if (find(id) && when(m, d, off)) return find(id);
   return all[0];
 }
 const pic = (faces, name) => faces[name] || (FACES[name] || []).map(k => faces[k]).find(Boolean) || faces.normal;
-function dress(next) { Object.assign(choice, next); try { localStorage.setItem(WEAR, JSON.stringify(choice)); } catch {} art.wear(); picker(); }
+function dress(next) { Object.assign(choice, next); try { localStorage.setItem(WEAR, JSON.stringify(choice)); } catch {} art.wear(); art.dressed?.(); picker(); }
 function picker() {
-  const now = outfit(), f = fig(), auto = choice[f] === 'auto', card = (name, src, on, go) => { const b = button('', '', go), i = new Image(); i.alt = ''; i.src = src; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', on); b.append(i, el('span', '', name)); return b; };
+  const now = outfit(), f = fig(), id = pickId(), clips = f === 'uni' && now ? moving() : [], card = (name, src, on, go) => { const b = button('', '', go), i = new Image(); i.alt = ''; i.src = src; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', on); b.append(i, el('span', '', name)); return b; };
   $('wFig').hidden = !thief(); $('wFig').replaceChildren(...[['制服', 'uni'], ['怪盗服', 'thief']].map(([t, v]) => { const b = button('', t, () => dress({ fig: v })); b.setAttribute('aria-pressed', f === v); return b; }));
-  $('wList').replaceChildren(...(f === 'uni' && now ? [card('季節におまかせ', now.faces.normal, auto, () => dress({ uni: 'auto' }))] : []), ...closet().map(o => card(o.name, o.faces.normal, !auto && o.id === now.id, () => dress({ [f]: o.id }))));
+  $('wList').replaceChildren(...(f === 'uni' && now ? [card('季節におまかせ', now.faces.normal, id === 'auto', () => dress({ uni: 'auto' })), ...(art.clips?.().length ? [card('開くたびに替わる', closet()[0].faces.normal, id === 'mix', () => dress({ uni: 'mix' }))] : [])] : []), ...closet().map(o => card(o.name, o.faces.normal, o.id === id, () => dress({ [f]: o.id }))), ...clips.map(c => card(c.name, c.src || closet()[0].faces.normal, id === `clip:${c.id}`, () => dress({ uni: `clip:${c.id}` }))));
 }
 function openPicker() { picker(); $('wear').showModal(); $('wList').querySelector('[aria-checked=true]')?.scrollIntoView({ block: 'center' }); }
 
@@ -49,6 +54,8 @@ const talk = (line, withBust) => { const t = el('div', 'talk'), box = el('div', 
 
 const art = {
   cards: null,
+  // 動く絵に着せる服。null=おまかせ
+  clip() { const id = pickId(); return !pack || id === 'mix' ? null : id?.startsWith('clip:') ? { id: id.slice(5) } : outfit(); },
   bust: () => bust,   // 左の顔の置き場所。clips.js が動画を重ねる
   check(p, isImg) { const n = p.figure?.size; return isImg(p.bg) && isImg(p.figure?.src) && Array.isArray(n) && n.length === 2 && n.every(v => Number.isFinite(v) && v > 0) && isImg(p.cutin) && PIC.every(k => isImg(p.faces?.[k])) && (!p.cards || Array.isArray(p.cards) && p.cards.length === 12 && p.cards.every(isImg)) && (!p.cuts || Object.values(p.cuts).every(isImg)) && (!p.timer || isImg(p.timer.src)) && (!p.clear || isImg(p.clear.src))
     && (!p.outfits || Array.isArray(p.outfits) && p.outfits.every(o => typeof o?.id === 'string' && typeof o.name === 'string' && isImg(o.faces?.normal) && Object.values(o.faces).every(isImg) && (!o.figure || isImg(o.figure.src) && Array.isArray(o.figure.size) && o.figure.size.length === 2 && o.figure.size.every(v => v > 0)))); },
