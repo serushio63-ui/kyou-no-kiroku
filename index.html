@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/style.css">
 <script>
 // 見た目を、描き始める前に決める。設定で選んだもの → URLの ?look= → こいし
@@ -23,7 +23,8 @@
   l = l || new URLSearchParams(location.search).get('look');
   if (l !== 'kasumi' && l !== 'own') { d.documentElement.dataset.look = 'koishi'; return; }
   d.documentElement.dataset.look = l;
-  const css = h => { const e = d.createElement('link'); e.rel = 'stylesheet'; e.href = h; d.head.append(e); };
+  // 文字の形（Google Fonts）は、届くのを待たずに描き始める
+  const css = h => { const e = d.createElement('link'); e.rel = 'stylesheet'; if (/^http/.test(h)) { e.media = 'print'; e.onload = () => { e.media = 'all'; }; } else e.setAttribute('blocking', 'render'); e.href = h; d.head.append(e); };
   const head = (m, i, c) => { d.querySelector('[rel=manifest]').href = m; d.querySelector('[rel=apple-touch-icon]').href = i; d.querySelector('[name=theme-color]').content = c; };
   if (l === 'own') { css('css/own.css'); css('https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Kiwi+Maru:wght@400;500&display=swap'); head('manifest-own.webmanifest', 'icons/own-180.png', '#fdf3e3'); return; }
   css('css/kasumi.css'); css('https://fonts.googleapis.com/css2?family=Anton&family=Alfa+Slab+One&family=Dela+Gothic+One&family=Rubik+Mono+One&display=swap');

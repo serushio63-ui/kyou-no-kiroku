@@ -332,11 +332,16 @@ let seen = today();
 setInterval(() => { if (view === 'home' && drawn !== realDay() && !document.hidden) home(); }, 20000);   // 開いたまま0時を過ぎた時
 // ホーム画面アプリは閉じずに残り、更新しても古い画面のままになる。戻ってきた時に公開日時を見て、変わっていたら開き直す（入力の途中では開き直さない）
 const stamp0 = () => fetch('./', { method: 'HEAD', cache: 'no-store' }).then(r => r.ok ? r.headers.get('last-modified') : null).catch(() => null);
-let release = null; stamp0().then(t => { release = t; });
-async function fresh() {
-  if (view !== 'home' && view !== 'timer') return; const t = await stamp0(); if (!release) { release = t; return; }
-  if (t && t !== release && !document.hidden && (view === 'home' || view === 'timer') && !document.querySelector('dialog[open]')) location.reload();
+// 控えから開いている時（sw.js が働いている時）は、新しい版を集め終えたかを sw.js に聞く。まだの時は公開日時を直に見比べる
+let release = null, stale = false, touched = false;
+addEventListener('pointerdown', () => { touched = true; }, { capture: true, once: true });
+const ask = sw => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = e => ok(e.data === true); sw.postMessage('update', [c.port2]); });
+async function newer() {
+  const sw = navigator.serviceWorker?.controller; if (sw) return stale ||= await ask(sw);
+  const t = await stamp0(); if (!release) { release = t; return false; } return !!t && t !== release;
 }
+const idle = () => !document.hidden && (view === 'home' || view === 'timer') && !document.querySelector('dialog[open]');
+async function fresh() { if ((view === 'home' || view === 'timer') && await newer() && idle()) location.reload(); }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) fresh();
   if (document.hidden) return;
@@ -365,11 +370,18 @@ const reframe = () => {
 let reframing = []; const turned = () => { reframing.forEach(clearTimeout); reframing = [0, 60, 200, 500, 1000].map(t => setTimeout(reframe, t)); };
 strip(); addEventListener('resize', strip); addEventListener('pageshow', turned); addEventListener('orientationchange', turned); matchMedia('(orientation:landscape)').addEventListener('change', turned);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) turned(); });
-st.save(); sound.init(); movie.init(); await ch.load(); await clips.init();
+// 記録と文字の画面を先に出し、大きい絵・動く絵・音は後から入れる（読み終わるのを待たない）
+st.save(); const art = ch.load(); sound.init(art); movie.init();
 S().running ? openTimer() : go('home');
+art.then(() => {
+  if (view === 'home') { if (document.body.dataset.figure === 'none') home(); } else if (view === 'review') rv.render();
+  return clips.init();
+}).then(() => { if (view === 'setup') clips.setup(); }).catch(e => console.error('絵', e));
 // 同期でほかの端末の記録が入った時、いまの画面を描き直す
 sync.init(() => {
   if (view === 'home') home(); else if (view === 'plan') plan.show(); else if (view === 'review') rv.render(); else if (view === 'setup') settings();
   else if (view === 'log') { const m = $('msg').textContent; logView(); $('msg').textContent = m; }
 });
+// 新しい版を裏で確かめる。開いてすぐ、まだどこにも触れていない時だけ、その場で開き直す（触れた後は、次に戻ってきた時か開いた時）
+newer().then(y => { if (y && !touched && view === 'home' && idle()) location.reload(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

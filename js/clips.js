@@ -89,8 +89,11 @@ export async function init() {
   // 服を選ぶ小窓（looks/）へ、入っている服ちがいを教え、選び直した時に描き直す
   LOOK.art.clips = () => Object.entries(WEAR).filter(([w]) => urls[`idle-${w}`]).map(([id, name]) => ({ id, name, src: isPic(files[`idle-${id}`]) ? urls[`idle-${id}`] : '' }));
   LOOK.art.dressed = () => { if (chosen() === null) change(); show('idle'); };
-  try { for (const k of Object.keys(CLIP)) { const f = await tx('readonly', s => s.get(slot(k))); if (f?.buf) set(k, f); } } catch {}
   document.addEventListener('visibilitychange', () => { if (document.hidden) { face?.pause?.(); stop(); } else { change(); show('idle'); } });
+  // いま着ている服の顔を先に読み、残りは後から入れる
+  const read = async k => { try { const f = await tx('readonly', s => s.get(slot(k))); if (f?.buf) set(k, f); } catch {} }, w = chosen(), first = w === null ? [] : [`idle${w}`];
+  for (const k of first) { await read(k); show('idle'); }
+  for (const k of Object.keys(CLIP)) if (!first.includes(k)) await read(k);
   change(); show('idle');
 }
 export const refresh = () => show('idle');

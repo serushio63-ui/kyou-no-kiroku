@@ -208,6 +208,7 @@ run('更新：戻ってきた時に新しい版なら開き直す',async p=>{let
  const check=async(sel)=>{const r=await p.evaluate(sel=>[...document.querySelectorAll(sel)].filter(e=>e.offsetWidth).map(e=>{const b=e.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return{t:e.id||e.textContent,in:b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1,h:e.offsetHeight,hit:e===hit||e.contains(hit)}}),sel);for(const x of r)assert(x.in&&x.hit&&x.h>=43,JSON.stringify(x));return r.length};
  await p.waitForFunction(()=>kinds.children.length===4&&document.body.dataset.view==='home');assert.equal(await check('#kinds button,#nav button'),9);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await ST(p);assert(await check('#pause,#stop')===2);const o=await p.evaluate(()=>[(document.querySelector('#tBig')||rose).getBoundingClientRect(),pause.getBoundingClientRect()].map(r=>[r.left,r.right,r.bottom]));assert(o[0][0]>=0&&o[0][1]<=o[1][0]+1&&o[0][2]<=h2(),'時計');function h2(){return h}},{width:w,height:h}))),
 ...require('./links.tests.js')({run,seed,get,at,shot,file,PX,U,assert,ST}),
+...require('./boot.tests.js')({run,PX,U,assert,root,T}),
 ...require('./sync.tests.js')({run,seed,get,at,shot,file,U,assert}),
 ...require('./diary.tests.js')({run,seed,get,at,shot,file,PX,U,assert}),
 run('圏外でも開く',async(p,c)=>{await p.goto(U);await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await p.waitForTimeout(600);await c.setOffline(true);await p.reload();await p.locator('#kinds').waitFor({timeout:5000})},undefined,'allow'),

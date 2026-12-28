@@ -106,10 +106,11 @@ export function show() {
   c.type = 'checkbox'; c.checked = set.on; c.onchange = () => { set.on = c.checked; keep(); if (!set.on) hush(); bgm(); }; l.append(el('span', '', '音を鳴らす'), c); sw.append(l);
   $('sound').replaceChildren(sw, el('h3', '', 'BGM'), slider('bgm', '音量'), list(BGM, 'bgm-'), el('h3', '', `${LOOK.who}の声`), slider('voice', '音量'), ...(Object.keys(caps).length ? ratio() : []), list(VOICE, ''));
 }
-export async function init() {
+export async function init(after) {   // after=先に済ませる読み込み（絵）
   // 触れた時に音を出せるようにする。画面から離れたら止める
   addEventListener('click', () => { if (!set.on || !Object.keys(files).some(has)) return; ready().resume().catch(() => {}); bgm(); }, true);   // 曲は、触れたその場で始めないと断られることがある
   document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); else ctx?.resume().then(bgm).catch(() => {}); bgm(); });
+  await after;
   try { for (const k of [...Object.keys(BGM).map(k => `bgm-${k}`), ...Object.keys(VOICE)]) { const v = await tx('readonly', s => s.get(slot(k))); if (Array.isArray(v)) files[k] = v; } caps = await tx('readonly', s => s.get(slot('captions'))) || {}; } catch {}
   if ($('sound').firstChild) show();
 }

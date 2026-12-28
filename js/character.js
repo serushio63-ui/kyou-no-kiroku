@@ -12,7 +12,7 @@ const NAMES = ['mouth_smile', 'mouth_o', 'blush', 'eyes_half', 'eyes_wink', 'eye
 const $ = id => document.getElementById(id);
 const KEY = LOOK.pack || 'pack';   // 着せ替えの置き場所は見た目ごとに別
 const img = {}, simg = {};
-let now = [], eye = '', blinking, cheering, art = false, timer = false, done = '';
+let now = [], eye = '', blinking, cheering, art = false, timer = false, done = '', ready = false, mien = '';   // ready=絵を読み終えた
 
 const db = () => new Promise((ok, ng) => { const r = indexedDB.open('kiroku-pack', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); });
 const tx = async (mode, f) => { const d = await db(); return new Promise((ok, ng) => { const t = d.transaction('p', mode), r = f(t.objectStore('p')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); ng(t.error); }; }); };
@@ -61,9 +61,9 @@ export function cheer(text) {
 }
 export function uncheer() { clearTimeout(cheering); $('cheer').hidden = true; }
 function show(list) { for (const k of NAMES) img[k]?.classList.toggle('off', !list.includes(k)); }
-export function look() { const t = document.body.dataset.view === 'timer'; document.body.dataset.figure = !art ? 'none' : !t ? 'art' : timer ? 'scene' : 'none'; }
+export function look() { const t = document.body.dataset.view === 'timer'; document.body.dataset.figure = !ready ? 'wait' : !art ? 'none' : !t ? 'art' : timer ? 'scene' : 'none'; }
 export function face(name) {
-  if (LOOK.art) return LOOK.art.face(name);
+  mien = name; if (LOOK.art) return LOOK.art.face(name);
   clearTimeout(blinking); now = FACES[name] || []; show(now); eye = SCENE[name] || ''; showEye(eye); blinkLater(); }
 const wait = ms => new Promise(r => { blinking = setTimeout(r, ms); });
 async function blinkLater() {
@@ -79,7 +79,8 @@ export function pose(name = 'normal', once) {
   $('chara').className = name;
   if (once) { const c = $('chara'); c.classList.remove(once); void c.offsetWidth; c.classList.add(once); setTimeout(() => c.classList.remove(once), 950); }
 }
-export async function load() { let p; try { p = await tx('readonly', s => s.get(KEY)); } catch {} draw(checkPack(p) ? p : null); }
+// 絵は大きいので、画面を先に出してから読む。それまでに決まった表情は、絵が入ってから付ける
+export async function load() { let p; try { p = await tx('readonly', s => s.get(KEY)); } catch {} ready = true; draw(checkPack(p) ? p : null); if (mien) face(mien); }
 // 別の見た目のファイルなら、しまってからその見た目に切り替える
 export async function install(p) {
   const to = LOOKS.find(l => l.id === (p.look || 'koishi')); await tx('readwrite', s => s.put(p, to.pack || 'pack')); to.keep?.(p);

@@ -50,7 +50,7 @@ const ICON = {
   snow: () => [svg('path', { ...P, d: 'M16 3v26M5 9.500l22 13M27 9.500l-22 13' })],
 };
 const icon = t => { const k = /雪/.test(t) ? 'snow' : /雨|雷/.test(t) ? 'rain' : /くもり|曇|霧/.test(t) ? 'cloud' : 'sun', s = svg('svg', { viewBox: '0 0 32 32', class: 'wxi', 'aria-hidden': 'true' }, ...ICON[k]()); return s; };
-const talk = (line, withBust) => { const t = el('div', 'talk'), box = el('div', 'say'); line.before(t); if (withBust) { bust = new Image(); bust.alt = ''; bust.className = 'bust'; bust.hidden = true; bust.onclick = openPicker; t.append(bust); } box.append(withBust ? Object.assign(button('tag', 'かすみ', openPicker), { id: 'wOpen' }) : el('b', 'tag', 'かすみ'), line); t.append(box); };
+const talk = (line, withBust) => { const t = el('div', 'talk'), box = el('div', 'say'); line.before(t); if (withBust) { bust = new Image(); bust.alt = ''; bust.className = 'bust'; bust.hidden = true; bust.onclick = openPicker; t.append(bust); } box.append(withBust ? Object.assign(button('tag', 'かすみ', openPicker), { id: 'wOpen', disabled: true }) : el('b', 'tag', 'かすみ'), line); t.append(box); };
 
 const art = {
   cards: null,
