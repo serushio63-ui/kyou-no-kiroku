@@ -68,8 +68,8 @@ export const TAGS = {
 };
 // 日記の前の文：1日に控える数／控えを持つ日数／これだけ文字が減ったら控える／手が止まったとみなす長さ（ミリ秒）
 export const NOTE_LOG = { each: 6, days: 14, lost: 20, pause: 3000 };
-// 日記の写真：長い辺の大きさ（px）／JPEGの画質／1日の枚数／小さくした写真を端末に残す日数／保管庫での置き場所（案内に出す）
-export const PHOTO = { side: 1280, quality: 0.7, max: 10, keep: 30, place: 'Obsidian → secretary → diary → photos' };
+// 日記の写真：長い辺の大きさ（px）／JPEGの画質／1日の枚数／小さくした写真を端末に残す日数／保管庫での置き場所（案内に出す）／保存に使うショートカットの名前
+export const PHOTO = { side: 1280, quality: 0.6, max: 10, keep: 30, place: 'Obsidian → secretary → diary → photos', cut: '日記の写真' };
 // お酒：種類／前に飲んだ銘柄の候補の数／1杯1ファイルの保存先（{D}=日付、{N}=銘柄）
 export const DRINK = { types: ['ワイン', '日本酒', 'ビール', '焼酎', 'ウイスキー', 'カクテル', 'ほか'], shown: 5, path: 'logs/drinks/{D} {N}.md' };
 export const BOOK = { status: ['読書中', '読了', '中断'], path: 'reading/{N}.md' };   // 読書ノート：状態の名前／1冊1ファイルの保存先（{N}=書名）

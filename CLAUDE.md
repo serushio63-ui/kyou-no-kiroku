@@ -28,7 +28,7 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | 日記の聞き取り（質問、順番、記録から入れる文） | `js/features/talk.js`。質問の言葉は `js/lines.js` と `js/looks/kasumi-lines.js` の `talk〇〇`（持ちこみには無くてよい。ふつうの言葉で聞く） |
 | 気分とタグを押す所 | `js/features/mood.js`。候補の言葉と月の形は `js/config.js` の `TAGS` と `MOODS` |
 | 前の文の控え（いつ控えるか、数） | `js/diary.js` の `typed` と `keep`、`js/config.js` の `NOTE_LOG`。画面は `js/features/keep.js` |
-| 日記の写真（縮小、保存、リンク） | `js/features/photo.js`。大きさ・画質・枚数・置き場所は `js/config.js` の `PHOTO`。写真は送信リンクで運べないので、共有の「ファイルに保存」で保管庫に入れ、ノートには `![[名前]]` だけを書く（`js/obsidian.js`）。`diary/images` は夜の自動処理の置き場所なので使わない |
+| 日記の写真（縮小、保存、リンク） | `js/features/photo.js`。大きさ・画質・枚数・置き場所は `js/config.js` の `PHOTO`。写真は送信リンクで運べないので、iPhoneのショートカット（`S.photoCut`。写真のzipをBase64にしてクリップボードで渡す。`js/zip.js`）か、共有の「ファイルに保存」で保管庫に入れ、ノートには `![[名前]]` だけを書く（`js/obsidian.js`）。`diary/images` は夜の自動処理の置き場所なので使わない |
 | 読書ノート（読み終えた、本棚、ノートの形、送り方） | 画面は `js/features/book.js`、まとめ方とノートの中身は `js/books.js`、保存先は `js/config.js` の `BOOK`。利用者のノートを上書きしない（初回は `new`、次からは `append`） |
 | お酒の下調べ（銘柄・URL・ラベルの文字から産地や品種を埋める） | `js/liquor.js`。ビール・焼酎・ウイスキー・ワインの表と、ワインの産地から品種を引く表もここ。日本酒は `js/sake.js`（さけのわデータを加工した物。**使う画面には出典とリンクを必ず出す**）。ページは `js/gcal.js` の `feeds` で取る。表に書くのは決まっている事だけにする |
 | ワインの一覧（10万本。シリーズ・色・産地・品種・味わい・料理） | `js/wines.js` が探す。中身の `js/wines.txt` は手で直さず、`python -I tools/wine.py <X-Winesのcsv>` で作る（日本語名は `tools/wine-names.txt`、有名な生産者のカタカナは `js/wines.js` の `ALIAS`）。出典のX-Wines（CC0）へのリンクを、使う画面に出す。**店の商品一覧や紹介文は入れない**（規約で複製・配布が禁止）。香りは品種の一般論で、`js/liquor.js` の `AROMA` |

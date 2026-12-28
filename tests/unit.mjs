@@ -114,3 +114,7 @@ assert.deepEqual(g(s('オーパスワン'),'maker'),['オーパス・ワン・�
 const c=q.scan('品 種：シャルドネ100%\n産地：フランス／ブルゴーニュ\n生産者：<b>甲</b>\nヴィンテージ：2020');assert.deepEqual(g(c,'type','grape','area','maker','year'),['ワイン','シャルドネ100%','フランス ブルゴーニュ','<b>甲</b>','2020']);assert.deepEqual(g(q.scan('BAROLO\nD.O.C.G.\n2019'),'type','grape','area'),['ワイン','ネッビオーロ','イタリア ピエモンテ バローロ']);
 assert.deepEqual(g(q.scan('卵 牛乳 2,000円 2026年12月27日'),'type','area','year'),['','','']);assert.equal(q.urlIn('見て https://a.jp/x?y=1 です'),'https://a.jp/x?y=1');assert.equal(q.urlIn('http://a.jp javascript:x'),'');assert.equal(q.clean('甲 2021 750ml | 乙ワイン 通販'),'甲 2021');
 const n=k.note({...k.tidy({name:'甲',type:'ワイン',area:'伊 "北"',grape:'乙、丙'}),day:'2026-01-10'});assert(n.includes('region: "伊 \\"北\\""\ngrape: "乙、丙"'));assert.equal(k.about({}),'')}
+/* 写真のzip：ほかの道具で壊れずに開ける */
+{const {zip,base64}=await imp('zip.js'),{writeFileSync,mkdtempSync,rmSync}=await import('node:fs'),{execFileSync}=await import('node:child_process'),{tmpdir}=await import('node:os'),dir=mkdtempSync(tmpdir()+'/kz-'),data=Uint8Array.from({length:70000},(_,i)=>i*7%256);
+const s=base64(zip([{name:'a-1.jpg',data:data.buffer},{name:'b-2.jpg',data:new Uint8Array([1,2,3]).buffer}]));writeFileSync(dir+'/x.zip',Buffer.from(s,'base64'));
+const r=execFileSync('python3',['-I','-c','import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;print([(n,len(z.read(n))) for n in z.namelist()])',dir+'/x.zip'],{encoding:'utf8'}).trim();rmSync(dir,{recursive:true});assert.equal(r,"[('a-1.jpg', 70000), ('b-2.jpg', 3)]");}
