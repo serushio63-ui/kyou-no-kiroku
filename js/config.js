@@ -76,8 +76,7 @@ export const BOOK = { status: ['読書中', '読了', '中断'], path: 'reading/
 export const MUSIC = 'https://music.youtube.com/';        // 音楽のリンクを決めていない種類で開く所
 export const KINDLE = 'kindle://home';                    // Kindleのアプリ（アプリが要る）
 export const X_LINK = 'twitter://timeline';               // Xのアプリのタイムライン（アプリが要る）
-// 弁理士アプリ：開き先と、開くのに使うショートカットの名前／受け取った記録の題名、見直す間隔と失敗した後の間隔（秒）、受け取りの控えの数
-export const PATENT = { url: 'https://serushio63-ui.github.io/benrishi-tanto/', cut: '弁理士アプリを開く' };
+// 弁理士アプリ：受け取った記録の題名、見直す間隔と失敗した後の間隔（秒）、受け取りの控えの数
 export const FEED = { title: '弁理士 短答', every: 120, retry: 600, keep: 60 };
 export const REVIEW_PATH = 'diary/review/{Y}/{P}.md';     // ふりかえりの保存先。{Y}=年、{P}=期間
 export const RECENT_TITLES = 6;                           // はじめる窓に出す、最近の題名の数

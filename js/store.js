@@ -25,7 +25,7 @@ export const label = day => { const [y, m, d] = day.split('-').map(Number); retu
 export const hm = m => m >= 60 ? `${Math.floor(m / 60)}時間${pad(m % 60)}分` : `${m}分`;
 
 const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-export const blank = () => ({ vault: 'secretary', tpl: TPL, since: today(), sessions: [], days: {}, running: null, last: {}, names: {}, goals: {}, off: [], myLines: '', backupAt: 0, mode: 'over', photoCut: false, tasks: [], events: [], drinks: [], books: [], talk: {}, noteLog: {}, music: {}, musicApp: false, fed: {}, patent: false, opener: '' });
+export const blank = () => ({ vault: 'secretary', tpl: TPL, since: today(), sessions: [], days: {}, running: null, last: {}, names: {}, goals: {}, off: [], myLines: '', backupAt: 0, mode: 'over', photoCut: false, tasks: [], events: [], drinks: [], books: [], talk: {}, noteLog: {}, music: {}, musicApp: false, fed: {}, patent: false });
 export const valid = s => !!s && Array.isArray(s.sessions) && s.sessions.every(x => x && typeof x.kind === 'string' && Number.isFinite(x.min) && /^\d{4}-\d\d-\d\d$/.test(x.day))
   && !!s.days && typeof s.days === 'object';
 // 新しく増えた項目は初期値で補い、形のおかしい項目は初期値に戻す

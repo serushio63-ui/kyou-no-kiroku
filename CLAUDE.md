@@ -40,7 +40,7 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | 予定とやること（画面と小窓） | `js/plan.js`。ホームに出す分は `js/features/plan.js` |
 | Googleカレンダーとの受け渡し | `js/gcal.js`（利用者のGoogleに置くスクリプトも中にある。変えた時は、利用者に貼り直しとデプロイし直しを頼む）。合言葉は端末が作り、`ready` の実行から60分だけ、最初の1台を登録する。合言葉入りの前の形のスクリプトも使える |
 | 端末どうしの同期 | 通信と時機は `js/sync.js`、2台分のまとめ方（ぶつかった時の決まり、端末ごとに別でよい項目）は `js/merge.js`、画面は `js/features/sync.js`、間隔は `js/config.js` の `SYNC`。置き場所は利用者のGoogleドライブの1ファイルで、読み書きは `js/gcal.js` のスクリプト。`S` に項目を足すと自動で同期されるので、端末ごとに別にしたい物は `OWN` に、`id` のある並びは `LISTS` に足す |
-| 弁理士アプリ（benrishi-tanto）から勉強時間を受け取る | 受け取りと数え方は `js/feed.js`（1日1件、id は `benrishi-日付`。タイマーとの重なりを引く）、画面と開くボタンは `js/features/patent.js`、開き先と間隔は `js/config.js` の `PATENT` と `FEED`。預かる所は `js/gcal.js` のスクリプトの `put`・`take`・`door`。`put` の `from` は `study` と、これから使う `health` |
+| 弁理士アプリ（benrishi-tanto）から勉強時間を受け取る | 受け取りと数え方は `js/feed.js`（1日1件、id は `benrishi-日付`。タイマーとの重なりを引く）、設定の画面は `js/features/patent.js`、間隔は `js/config.js` の `FEED`。開くボタンは置かない（iPhoneでは学習記録が別の画面になる。実機で確認済み）。預かる所は `js/gcal.js` のスクリプトの `put`・`take`・`door`。`put` の `from` は `study` と、これから使う `health` |
 | 大きさ・位置・色 | `css/style.css`（見出しコメントで検索） |
 | 起動の速さ、圏外、新しい版への入れ替え | `sw.js`（端末の控えからすぐ開き、新しい版は裏でひとそろい集めてから入れ替える。ファイルの一覧は無く、`index.html` から読み込みをたどるので、足す時に書く物は無い）と `js/app.js` の「起動」。絵・動く絵・音はホームを出した後に読む。起動の途中に `await` を足してホームを待たせない。テストは `tests/boot.tests.js` |
 | 画面の流れ、タイマー、きろく、設定 | `js/app.js`（`/* ---- 〇〇 ---- */` で検索） |
