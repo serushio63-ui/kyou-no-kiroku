@@ -3,8 +3,8 @@
 import { NOTE_LOG } from './config.js';
 import { blank } from './store.js';
 // 端末ごとに別でよいもの：計っている途中のタイマー、前回の入力、聞き取りの途中、書き出した日、アプリの開き方
-export const OWN = ['running', 'last', 'talk', 'backupAt', 'musicApp', 'photoCut'];
-const LISTS = ['sessions', 'tasks', 'events', 'drinks', 'books'], MAPS = ['names', 'goals', 'music'];
+export const OWN = ['running', 'last', 'talk', 'backupAt', 'musicApp', 'photoCut', 'opener'];
+const LISTS = ['sessions', 'tasks', 'events', 'drinks', 'books'], MAPS = ['names', 'goals', 'music', 'fed'];
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v), arr = v => Array.isArray(v) ? v : [];
 export function same(a, b) {
   if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;

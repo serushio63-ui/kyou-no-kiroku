@@ -13,7 +13,7 @@ let hear = () => {}, drawAll = () => {}, gen = 0, held = false, busy = null, tim
 export const listen = f => { hear = f; };
 export const on = () => connected() && !st.S.off.includes('sync');
 // 書いている途中や小窓が開いている間は、画面の中身を入れ替えない
-const writing = () => !!document.querySelector('dialog[open]') || !!document.activeElement?.matches('textarea,select,input:not([type=checkbox]):not([type=file])');
+export const writing = () => !!document.querySelector('dialog[open]') || !!document.activeElement?.matches('textarea,select,input:not([type=checkbox]):not([type=file])');
 const root = v => String(v || '').split(':')[0];
 // 控えを忘れる：次は、どちらも消さない足し合わせになる（つなぎ直した時、バックアップを読み込んだ時）
 export async function forget() { gen++; await tx('readwrite', s => s.delete('base')).catch(() => {}); }

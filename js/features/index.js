@@ -15,6 +15,7 @@
 //   noted(d)    その日の日記が変わった時（1文字ごとに呼ばれるので軽く）
 //   finish(o, api)  記録を終える窓に足す要素（o.kind=種類。直す時は出ない）
 //   saved(s, api)   新しい記録を保存した後（s=その記録）
+//   tidy(d)     きろくの画面を描く前。その日の記録を数え直す時に使う
 //   done(before, after)  記録した直後のひと言。before/after は合計の分数
 // api = { go, start(kind, title, goal), begin(music) はじめる窓の中身で始める, openDay(d), redraw(), redrawLog(d) 送る中身を作り直す, note(d, text) 日記を入れ替える, told(d, key, text) 終わったことを伝える }
 import { S } from '../store.js';
@@ -40,9 +41,10 @@ import photo from './photo.js';
 import kindle from './kindle.js';
 import music from './music.js';
 import x from './x.js';
+import patent from './patent.js';
 import sync from './sync.js';
 
-export const ALL = [news, season, talk, mood, photo, book, drink, keep, plan, again, goals, highlights, rosewindow, bond, past, exporter, material, kindle, music, x, quiet, backup, sync];
+export const ALL = [news, season, talk, mood, photo, book, drink, keep, plan, again, goals, highlights, rosewindow, bond, past, exporter, material, kindle, music, patent, x, quiet, backup, sync];
 export const on = f => !S.off.includes(f.id);
 // 1つが失敗しても、ほかの機能と本体は止めない
 export function run(hook, ...args) {

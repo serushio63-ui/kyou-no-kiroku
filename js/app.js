@@ -18,7 +18,9 @@ import * as plan from './plan.js';
 import * as rose from './rose.js';
 import * as diary from './diary.js';
 import * as sync from './sync.js';
+import * as feed from './feed.js';
 import { draw as syncSet } from './features/sync.js';
+import { draw as patentSet } from './features/patent.js';
 
 const S = () => st.S;
 let drawn = '', view = 'home', kind = KINDS[S().last.kind]?.start ? S().last.kind : Object.keys(KINDS).find(k => KINDS[k].start), cur = today(), lock = null, reached = false, settle;
@@ -88,7 +90,7 @@ function tiles(d) {
   }));
 }
 function recent(k) {
-  const ts = [...new Set(S().sessions.filter(s => s.kind === k && s.title).map(s => s.title).reverse())].slice(0, RECENT_TITLES);
+  const ts = [...new Set(S().sessions.filter(s => s.kind === k && s.title && !s.app).map(s => s.title).reverse())].slice(0, RECENT_TITLES);
   $('recent').replaceChildren(...ts.map(t => button('', t, () => { $('title').value = t; })));
 }
 $('begin').onclick = e => { if (e.target === $('begin')) $('begin').close(); };
@@ -189,13 +191,13 @@ function finish(o) {
   const box = $('fKinds'); box.className = 'kinds'; kinds(box, () => fin.kind, k => { fin.kind = k; more(); }); const more = () => $('fMore').replaceChildren(...(o.id ? [] : run('finish', fin, api))); more();
   $('fin').returnValue = ''; $('fin').showModal(); $('fSave').focus();
 }
-$('stop').onclick = () => { const r = S().running; finish({ kind: r.kind, title: r.title, min: Math.max(1, Math.round(elapsed(r) / 60000)), start: r.start, day: dayOf(r.start) }); };
+$('stop').onclick = () => { const r = S().running; finish({ kind: r.kind, title: r.title, min: Math.max(1, Math.round(elapsed(r) / 60000)), start: r.start, end: r.pausedAt || Date.now(), day: dayOf(r.start) }); };
 $('addS').onclick = () => finish({ manual: true, kind: Object.keys(KINDS).find(k => KINDS[k].start), title: '', min: 30, day: cur });
 $('fin').onclose = () => {
   const v = $('fin').returnValue, o = fin; fin = null;
   if (v !== 'save' && v !== 'drop') return;
   const min = Math.min(1440, Math.max(0, Math.round(Number($('fMin').value)) || 0));
-  const x = { kind: o.kind, title: $('fTitle').value.trim(), memo: $('fMemo').value.trim(), min, day: o.day, ...(o.start && { start: o.start }) }, sum = () => S().sessions.reduce((p, s) => p + s.min, 0), before = sum();
+  const x = { kind: o.kind, title: $('fTitle').value.trim(), memo: $('fMemo').value.trim(), min, day: o.day, ...(o.start && { start: o.start }), ...(o.end && { end: o.end }) }, sum = () => S().sessions.reduce((p, s) => p + s.min, 0), before = sum();
   if (v === 'save' && min) o.id ? st.updateSession(o.id, x) : st.addSession(x);
   const kept = v === 'save' && min && !o.id ? S().sessions.at(-1) : null;
   if (o.manual) { logView(); if (kept) run('saved', kept, api); return; }
@@ -205,6 +207,7 @@ $('fin').onclose = () => {
 
 /* ---- きろく ---- */
 function logView() {
+  run('tidy', cur);
   const x = S().days[cur] || {};
   $('lDate').textContent = label(cur); $('next').disabled = cur >= today();
   $('totals').replaceChildren(...Object.entries(KINDS).map(([k, o]) => {
@@ -290,10 +293,10 @@ function settings() {
     h.append(g, '時間'); row.append(el('i'), n, h); return row;
   }));
   sound.show(); clips.setup(); { const more = run('setup', api); $('musicSet').replaceChildren(...(more.length ? [el('h2', '', '音楽'), ...more] : [])); }
-  $('myLines').value = S().myLines; $('vault').value = S().vault; $('tpl').value = S().tpl; syncSet();
+  $('myLines').value = S().myLines; $('vault').value = S().vault; $('tpl').value = S().tpl; syncSet(); patentSet();
   $('features').replaceChildren(...ALL.map(f => {
     const l = el('label'), c = el('input'), t = el('span', '', f.name); c.type = 'checkbox'; c.checked = on(f); t.append(el('small', '', f.note));
-    c.onchange = () => { S().off = S().off.filter(x => x !== f.id); if (!c.checked) S().off.push(f.id); st.save(); run('home', today(), api); if (f.setup) settings(); if (f.id === 'sync') { syncSet(); sync.now(); } }; l.append(t, c); return l;
+    c.onchange = () => { S().off = S().off.filter(x => x !== f.id); if (!c.checked) S().off.push(f.id); st.save(); run('home', today(), api); if (f.setup || f.id === 'patent') settings(); if (f.id === 'sync') { syncSet(); sync.now(); } }; l.append(t, c); return l;
   }));
 }
 $('myLines').oninput = () => { S().myLines = $('myLines').value; st.save(); };
@@ -378,10 +381,11 @@ art.then(() => {
   return clips.init();
 }).then(() => { if (view === 'setup') clips.setup(); }).catch(e => console.error('絵', e));
 // 同期でほかの端末の記録が入った時、いまの画面を描き直す
-sync.init(() => {
+const redraw = () => {
   if (view === 'home') home(); else if (view === 'plan') plan.show(); else if (view === 'review') rv.render(); else if (view === 'setup') settings();
   else if (view === 'log') { const m = $('msg').textContent; logView(); $('msg').textContent = m; }
-});
+};
+sync.init(redraw); feed.init(redraw);
 // 新しい版を裏で確かめる。開いてすぐ、まだどこにも触れていない時だけ、その場で開き直す（触れた後は、次に戻ってきた時か開いた時）
 newer().then(y => { if (y && !touched && view === 'home' && idle()) location.reload(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -4,7 +4,7 @@ import { PLAN } from './config.js';
 import { today, shift } from './store.js';
 const K = 'kiroku-gcal';
 const read = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } };
-export const G = { url: '', key: '', at: 0, events: [], ...read() };
+export const G = { url: '', key: '', door: '', at: 0, events: [], ...read() };
 const save = () => { try { localStorage.setItem(K, JSON.stringify(G)); } catch {} };
 if (!Array.isArray(G.events)) G.events = [];
 export const connected = () => !!G.url && G.at > 0;
@@ -13,10 +13,10 @@ export const goodUrl = u => /^https:\/\/script\.google\.com\/[\w./-]+\/exec$/.te
 const SCRIPT = `// 「今日の記録」とGoogleの受け渡し役（予定、ニュース、端末どうしの同期）
 // つなぐ前に、上の欄で ready を選んで「実行」する。それから60分だけ、最初につないだ端末を登録する。
 // 2台目からは、1台目の設定の「ほかの端末をつなぐ」でつなぐ（ready は要らない）
-// ready をもう一度実行すると登録は消える。同期した記録は消えない
+// ready をもう一度実行すると登録は消える（ほかのアプリの登録も）。同期した記録は消えない
 function ready() {
   const P = PropertiesService.getScriptProperties();
-  P.deleteProperty('key'); P.setProperty('until', String(Date.now() + 3600e3));
+  P.deleteProperty('key'); P.deleteProperty('door'); P.setProperty('until', String(Date.now() + 3600e3));
   // 同期のファイルを完全に消していたら、次は新しく作る
   if (P.getProperty('file')) try { DriveApp.getFileById(P.getProperty('file')); } catch (x) { P.deleteProperty('file'); }
 }
@@ -37,7 +37,36 @@ function doPost(e) {
   }
   const key = P.getProperty('key');
   if (!key) return out({ error: 'new' });
+  // ほかのアプリやショートカットから、1日分の数字を預かる。door は預けるだけの合言葉で、予定や記録は読めない
+  if (q.do === 'put') {
+    if (q.key !== key && q.key !== P.getProperty('door')) return out({ error: 'key' });
+    if (!/^(study|health)$/.test(q.from) || !Array.isArray(q.days)) return out({ error: 'bad' });
+    const lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try {
+      const now = Date.now(), head = 'in:' + q.from + ':'; let n = 0;
+      for (const x of q.days.slice(0, 31)) {
+        if (!x || !/^\\d{4}-\\d\\d-\\d\\d$/.test(x.day)) continue;
+        const data = JSON.stringify(x), had = JSON.parse(P.getProperty(head + x.day) || 'null');
+        if (data.length > 8000 || had && JSON.stringify(had.data) === data) continue;
+        P.setProperty(head + x.day, JSON.stringify({ at: now, data: x })); n++;
+      }
+      // 新しいほうから40日分だけ残す
+      P.getKeys().filter(k => k.indexOf(head) === 0).sort().slice(0, -40).forEach(k => P.deleteProperty(k));
+      return out({ ok: true, n: n });
+    } finally { lock.releaseLock(); }
+  }
   if (q.key !== key) return out({ error: 'key' });
+  if (q.do === 'door') {
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try {
+      if (!P.getProperty('door')) P.setProperty('door', 'in-' + (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 36));
+      return out({ ok: true, door: P.getProperty('door') });
+    } finally { lock.releaseLock(); }
+  }
+  if (q.do === 'take') {
+    const head = 'in:' + q.from + ':';
+    return out({ ok: true, items: P.getKeys().filter(k => k.indexOf(head) === 0).map(k => JSON.parse(P.getProperty(k))).filter(x => x.at > q.since) });
+  }
   if (q.do === 'load' || q.do === 'store') {
     // 同期：ドライブの1つのファイルを読み書きする。v は中身の版で、読んだ後に変わっていたら書かせない
     const lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -113,7 +142,7 @@ export async function connect(text) {
   if (key) { const was = G.key; G.key = key; try { return await sync(url); } catch (e) { G.key = was; throw e; } }
   if (!G.key) { G.key = [...crypto.getRandomValues(new Uint8Array(18))].map(n => n.toString(16).padStart(2, '0')).join(''); save(); }
   try { return await sync(url); } catch (e) { if (e.code !== 'new') throw e; }
-  await call({ do: 'pair' }, url);
+  await call({ do: 'pair' }, url); G.door = '';   // 登録し直すと、ほかのアプリ用の合言葉も作り直しになる
   return sync(url);
 }
 // 前に取ってから時間がたっていれば取り直す。失敗しても、前の控えを見せ続ける
@@ -121,7 +150,9 @@ export const auto = async () => connected() && !busy && Date.now() - Math.max(G.
 export const add = e => call({ do: 'add', id: e.id, title: e.title, ...span(e) });
 // ニュースのもとを取ってきてもらう（選ぶのは news.js）。ニュースを足す前のスクリプトには、この窓口が無い
 export const feeds = async urls => { const o = await call({ do: 'news', urls }); if (!Array.isArray(o.feeds)) throw Error('スクリプトが古い形です。'); return o.feeds.map(x => String(x ?? '')); };
-export function disconnect() { Object.assign(G, { url: '', key: '', at: 0, events: [] }); try { localStorage.removeItem(K); } catch {} }
+// ほかのアプリに渡す、預けるだけの合言葉をもらう（js/features/patent.js）
+export async function door() { const o = await call({ do: 'door' }); if (!/^in-[0-9a-f]{36}$/.test(o.door)) throw Error('スクリプトが古い形です。'); G.door = o.door; save(); }
+export function disconnect() { Object.assign(G, { url: '', key: '', door: '', at: 0, events: [] }); try { localStorage.removeItem(K); } catch {} }
 
 // 終わりの時刻が無ければ1時間、始まりより前なら次の日とみなす
 export function span(e) {
