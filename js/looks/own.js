@@ -35,7 +35,7 @@ const art = {
   tick(ms, t, goal) { const full = (goal || 60) * 60000; surf.style.setProperty('--lv', (goal ? Math.min(1, ms / full) : ms % full / full).toFixed(4)); $('rose').classList.toggle('full', !!goal && ms >= full); },
 };
 export default {
-  id: 'own', name: text.who || '持ちこみ', who: text.who || 'キャラクター', color: '#c98a1a', pack: 'pack-own', lines: text.lines || {}, art,
+  id: 'own', name: text.who || '持ちこみ', who: text.who || 'キャラクター', color: '#c98a1a', pack: 'pack-own', lines: text.lines || {}, art, knob: 11,
   keep(p) { p ? localStorage.setItem(KEY, JSON.stringify(p.text)) : localStorage.removeItem(KEY); },   // 着せ替えを入れた時・外した時
   kinds: { study: { color: '#1f7a86' }, read: { color: '#7d4fa3' }, work: { color: '#9a5f10' }, move: { color: '#b8435f' } },
   days: { '5-14': null, ...text.days }, bond: text.bond || `${text.who || 'キャラクター'}との仲`, bonds: text.bonds,

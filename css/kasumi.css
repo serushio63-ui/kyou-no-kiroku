@@ -101,7 +101,7 @@ body[data-view=timer] #bg::after{background:radial-gradient(circle,rgb(120 0 10/
 @keyframes sway{50%{transform:translateY(-1.2%) rotate(.8deg)}}
 #scene::before,#scene::after{content:"";position:absolute;z-index:1;inset:0;background:#fff;clip-path:polygon(0 calc(var(--edge) + 5%),62% calc(var(--edge) - 2%),58% calc(var(--edge) + 1.5%),100% calc(var(--edge) - 5%),100% 100%,0 100%)}
 #scene::after{background:#0b0b0b;translate:0 7px}
-#rose{position:static;width:auto;translate:none}#rose svg{display:none}
+#rose{position:static;width:auto;translate:none}#rose svg:not(#dial){display:none}
 .clock{position:fixed;z-index:2;inset:calc(var(--edge) - 1dvh) 0 auto 0;display:block;padding:0 18px;text-align:left;text-shadow:none;rotate:-5deg;transform-origin:0 100%}
 .clock span{max-width:none;min-height:0;font:400 15px/1.3 var(--cut)}
 #tKind{display:block;width:fit-content;max-width:62vw;padding:4px 22px 5px 12px;background:#fff;color:#000;clip-path:polygon(0 0,100% 10%,94% 100%,2% 92%)}
@@ -110,6 +110,11 @@ body[data-view=timer] #bg::after{background:radial-gradient(circle,rgb(120 0 10/
 #tBig i{display:block;width:.47em;text-align:center;font-style:normal}#tBig i:nth-child(3n+1){rotate:-4deg;scale:1.06}#tBig i:nth-child(3n){translate:0 -.05em}#tBig i:last-child{rotate:3deg;scale:.94}#tBig .co{width:.27em;color:#ffd23f;rotate:8deg!important}
 #tGauge{display:flex;gap:4px;width:min(66vw,300px);height:13px;margin-top:calc(var(--dg)*.06 + 6px)}#tGauge i{flex:1;background:linear-gradient(90deg,#ffd23f calc(var(--f,0)*100%),rgb(255 255 255/.24) 0);transform:skewX(-24deg)}
 #tGoal:not(:empty){display:block;margin-top:7px;color:#ffd23f}
+/* 残り時間の円：刃の右に置き、時間の数字は左で小さくする */
+body.dialed{--dd:calc(var(--dg)*1.08)}
+#rose #dial{position:fixed;z-index:3;inset:calc(var(--edge) - 1dvh) auto auto min(calc(100vw - var(--dd) - 14px),calc(var(--dg)*1.5 + 18px));width:var(--dd);height:var(--dd);rotate:4deg;filter:drop-shadow(4px 5px 0 #0b0b0b)}
+#dial .face{fill:#0b0b0b;stroke:#fff;stroke-width:4;stroke-opacity:1}#dial .bed{fill:#2b2b2b}#dial .fan{fill:#ff1f33}#dial .ticks{stroke:#fff}#dial text{fill:#fff;font:400 14px/1 "Anton",sans-serif}#dial .knob{fill:#fff;stroke:#0b0b0b;stroke-width:4;stroke-opacity:1}#dial.over .face{stroke:#ffd23f}
+body.dialed #tGauge{display:none}body.dialed #tBig{font-size:calc(var(--dg)*.5);margin-top:6px}body.dialed #tBig.long{font-size:calc(var(--dg)*.37)}body.dialed #tKind{max-width:calc(100vw - var(--dd) - 44px)}#tLead:not(:empty){display:block;margin-top:clamp(20px,max(3.6dvh,7vw),64px)}
 body.paused #rose{opacity:1}body.paused #tBig{color:#8a8a8a}
 #timer .dock{left:0;translate:none;width:100vw;padding:0 18px calc(var(--sab) + 16px);gap:12px;background:none}
 #timer .talk{min-height:0;display:block}#timer .say{margin:0;padding:0;min-height:0;display:block}#timer .say::before,#timer .say::after{content:none}#timer .tag{display:none}
@@ -194,6 +199,7 @@ dialog{background:#0b0b0b;border:4px solid #fff;box-shadow:9px 9px 0 var(--red)}
 #scene{left:0;width:100vw}#scene>span.hero{inset:-3dvh auto auto auto;right:calc(var(--sr) - 6px);height:150dvh;translate:none}
 #scene::before,#scene::after{clip-path:polygon(0 43%,50% 27%,47% 35%,57% 31%,49% 100%,0 100%)}#scene::after{translate:-7px 6px}
 .clock{inset:12px auto auto 0;padding:0 0 0 var(--sl);rotate:none}#tKind{max-width:36vw;rotate:-4deg;font-size:16px}#tBig{margin-top:9dvh;rotate:-6deg;transform-origin:0 50%}#tGauge{width:36vw;margin-top:5dvh;rotate:-6deg;transform-origin:0 50%}#tGoal:not(:empty){margin-top:9px;rotate:-6deg;transform-origin:0 50%}
+body.dialed{--dd:calc(var(--dg)*1.04)}#rose #dial{top:19dvh;left:calc(var(--sl) + var(--dg)*1.22)}body.dialed #tBig{margin-top:7dvh}#tLead:not(:empty){margin-top:10px}
 #timer .dock{height:100dvh;padding:0;display:block}#timer .talk{position:absolute;left:var(--sl);bottom:calc(var(--sab) + 10px);width:calc(47vw - var(--sl))}#timer .line{font-size:15px;min-height:0}
 #tMore{position:absolute;right:var(--sr);bottom:calc(var(--sab) + 78px);width:min(40vw,330px)}#timer .two{position:absolute;right:var(--sr);bottom:calc(var(--sab) + 12px);width:min(40vw,330px);filter:drop-shadow(3px 4px 0 rgb(0 0 0/.85))}#pause{background:#0b0b0b}
 .movie{height:100%}

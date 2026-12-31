@@ -83,6 +83,7 @@ body.paused #scene>span{filter:brightness(.72)}
 .kinds button{--c:var(--kc);position:relative;height:52px;padding:10px 0 0;border-radius:50% 50% 10px 10px/62% 62% 10px 10px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:linear-gradient(color-mix(in srgb,var(--c) 16%,transparent),transparent);font:500 15px/1 var(--serif);color:var(--sub);transition:.25s}
 .kinds button[aria-checked=true]{color:#fff;background:linear-gradient(color-mix(in srgb,var(--c) 75%,transparent),color-mix(in srgb,var(--c) 22%,transparent));border-color:var(--c);box-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent)}
 .fields{display:grid;grid-template-columns:1fr auto;gap:8px}
+#goalOwn:not([hidden]){display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:8px}#goalMin{width:112px;text-align:right}
 input,select,textarea{width:100%;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:rgb(6 10 34/.55)}
 input::placeholder,textarea::placeholder{color:#8f9dc9}
 textarea{min-height:150px;padding:12px 14px;line-height:1.7;resize:vertical}
@@ -101,6 +102,10 @@ textarea{min-height:150px;padding:12px 14px;line-height:1.7;resize:vertical}
 .clock time{font:600 clamp(32px,10vw,44px)/1 var(--num);font-variant-numeric:lining-nums tabular-nums}
 .clock span{max-width:calc(var(--rose)*.46);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 12px/1.6 var(--serif);min-height:1.6em}
 body.paused #rose{opacity:.55}
+/* 残り時間の円（js/features/dial.js）。時間の文字は円の中央に重なる */
+#rose #dial{position:absolute;inset:0}body.dialed #rose>svg:not(#dial){display:none}#tLead:empty{display:none}
+#dial.ring~.clock :is(#tLead:not(:empty)~#tGoal){display:none}#dial.ring~.clock time{font-size:clamp(26px,8vw,36px)}#dial.ring~.clock time.long{font-size:clamp(20px,6vw,27px)}#dial.ring~.clock span{max-width:calc(var(--rose)*.4)}
+#dial .face{fill:rgb(10 15 48/.82);stroke:#c5d8ff;stroke-opacity:.6}#dial .bed{fill:rgb(255 255 255/.07)}#dial .fan{fill:var(--k)}#dial .ticks{stroke:#dfe8ff;stroke-width:1.2}#dial text{fill:#eef3ff;font:600 13px/1 var(--num);font-variant-numeric:lining-nums}#dial .knob{fill:#0d1238;stroke:#c5d8ff;stroke-opacity:.5}
 
 #nav{position:fixed;z-index:3;left:50%;translate:-50% 0;bottom:0;width:var(--w);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding-bottom:var(--sab)}
 #nav button{height:48px;font:500 13px/1 var(--serif);color:var(--sub)}

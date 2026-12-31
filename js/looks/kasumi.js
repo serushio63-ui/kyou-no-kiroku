@@ -86,7 +86,7 @@ const art = {
   },
 };
 export default {
-  id: 'kasumi', name: 'かすみ', who: 'かすみ', color: '#ff4055', pack: 'pack-kasumi', lines, art, sharp: true,
+  id: 'kasumi', name: 'かすみ', who: 'かすみ', color: '#ff4055', pack: 'pack-kasumi', lines, art, sharp: true, knob: 11,
   kinds: { study: { color: '#ff5a68', bar: '#e8283c' }, read: { color: '#4fd6cf', bar: '#1fa5a0' }, work: { color: '#ffd23f', bar: '#c98a00' }, move: { color: '#b9a8ff', bar: '#8f7bea' } },
   days: { '5-14': null, '3-25': 'birthday' },
   bond: 'コープ：芳澤かすみ', bonds: ['RANK 1　すれ違い', 'RANK 2　先輩と後輩', 'RANK 3　練習仲間', 'RANK 4　頼れる相棒', 'RANK 5　心の支え'],

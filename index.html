@@ -51,7 +51,7 @@
 </section>
 
 <section id="timer" class="view" hidden>
-  <div id="rose"><svg viewBox="-110 -110 220 220" aria-hidden="true"></svg><div class="clock"><span id="tKind"></span><time id="tTime">0:00</time><span id="tGoal"></span></div></div>
+  <div id="rose"><svg viewBox="-110 -110 220 220" aria-hidden="true"></svg><div class="clock"><span id="tKind"></span><span id="tLead"></span><time id="tTime">0:00</time><span id="tGoal"></span></div></div>
   <div class="dock">
     <p id="tLine" class="line" role="status"></p>
     <div id="tMore" class="quick"></div>
@@ -182,8 +182,9 @@
   <h2 id="bHead"></h2>
   <div class="fields">
     <input id="title" type="text" maxlength="60" autocomplete="off" aria-label="内容">
-    <select id="goal" aria-label="めやすの時間"><option value="0">時間は自由</option><option value="15">15分</option><option value="25">25分</option><option value="50">50分</option><option value="90">90分</option></select>
+    <select id="goal" aria-label="めやすの時間"><option value="0">時間は自由</option><option value="15">15分</option><option value="25">25分</option><option value="50">50分</option><option value="90">90分</option><option value="own">時間を入力</option></select>
   </div>
+  <label id="goalOwn" hidden>めやす<input id="goalMin" type="number" min="1" max="1440" step="1" inputmode="numeric" placeholder="例：40">分</label>
   <div id="recent" class="quick" role="group" aria-label="最近の題名"></div>
   <button id="start" class="primary" type="button">はじめる</button>
   <div id="beginMore"></div>

@@ -48,6 +48,7 @@ body.paused #scene>span{filter:saturate(.6) brightness(.94)}
 .bub{fill:var(--k);opacity:0;animation:bub 3.3s ease-out infinite}@keyframes bub{0%{opacity:0;transform:translateY(8px)}25%{opacity:.8}100%{opacity:0;transform:translateY(-20px)}}body.paused :is(.bub,.liq){animation-play-state:paused}
 #rose.full .bub{fill:var(--gold)}#rose.full .liq{fill:var(--gold)}
 .clock{position:static;display:block;text-align:left;text-shadow:none}.clock span{display:block;max-width:none;font-size:14px;color:var(--sub)}.clock time{display:block;font:500 clamp(40px,13vw,56px)/1.1 var(--num);letter-spacing:-.01em;white-space:nowrap}
+body.dialed #rose{grid-template-columns:132px 1fr}#rose #dial{position:static;display:block;order:-1;width:100%;height:auto;filter:none}#dial .face{fill:#fffaf0;stroke:var(--ink);stroke-opacity:.5;stroke-width:2}#dial .bed{fill:rgb(94 40 30/.1)}#dial .ticks{stroke:var(--ink)}#dial text{fill:var(--ink)}#dial .knob{fill:var(--ink);stroke:none}
 body.paused #rose{opacity:1}body.paused .clock time{color:var(--sub)}
 #timer .dock{width:calc(var(--w) - 24px);padding:0 16px calc(var(--sab) + 16px);background:var(--paper)}#timer .say{padding:6px 0 2px;background:none;box-shadow:none;border-top:1.5px dashed var(--line)}#timer .line{text-align:left;min-height:3em;display:flex;align-items:center}
 .movie{object-position:50% 0}

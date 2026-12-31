@@ -40,11 +40,12 @@ import book from './book.js';
 import photo from './photo.js';
 import kindle from './kindle.js';
 import music from './music.js';
+import dial from './dial.js';
 import x from './x.js';
 import patent from './patent.js';
 import sync from './sync.js';
 
-export const ALL = [news, season, talk, mood, photo, book, drink, keep, plan, again, goals, highlights, rosewindow, bond, past, exporter, material, kindle, music, patent, x, quiet, backup, sync];
+export const ALL = [news, season, talk, mood, photo, book, drink, keep, plan, again, goals, highlights, rosewindow, bond, past, exporter, material, dial, kindle, music, patent, x, quiet, backup, sync];
 export const on = f => !S.off.includes(f.id);
 // 1つが失敗しても、ほかの機能と本体は止めない
 export function run(hook, ...args) {

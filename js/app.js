@@ -1,13 +1,14 @@
 import * as st from './store.js';
 import { KINDS, label, hm, today, realDay, shift, dayOf } from './store.js';
 import { target, parseDiary } from './obsidian.js';
-import { weather } from './weather.js';
+import { weather, place } from './weather.js';
 import { LINES, pick, mood } from './lines.js';
 import { phase, moonText, moonPath } from './moon.js';
 import * as ch from './character.js';
 import * as rv from './review.js';
 import { streak, nights } from './review.js';
 import { ALL, on, run } from './features/index.js';
+import dial from './features/dial.js';
 import { BASE_KINDS, RECENT_TITLES } from './config.js';
 import { $, el, button, clock2, put } from './ui.js';
 import { LOOK, LOOKS, wear } from './looks/index.js';
@@ -144,7 +145,12 @@ const elapsed = r => (r.pausedAt || Date.now()) - r.start - r.paused;
 async function awake(on) {
   try { if (on && !lock) { lock = await navigator.wakeLock?.request('screen') || null; lock?.addEventListener('release', () => { lock = null; }); } else if (!on) { await lock?.release(); lock = null; } } catch { lock = null; }
 }
-const ready = music => { $('begin').close(); begin(kind, $('title').value.trim(), $('goal').value, music); };
+// めやす：並びに無い時間は「時間を入力」（own）を選んで分で入れる。空なら時間は自由
+const goalMin = () => $('goal').value === 'own' ? Math.min(1440, Math.max(0, Math.round(Number($('goalMin').value)) || 0)) : Number($('goal').value) || 0;
+const goalBox = () => { $('goalOwn').hidden = $('goal').value !== 'own'; };
+function setGoal(n) { const own = n > 0 && ![...$('goal').options].some(o => o.value === String(n)); $('goal').value = own ? 'own' : String(n || 0); $('goalMin').value = own ? n : ''; goalBox(); }
+$('goal').onchange = () => { goalBox(); if ($('goal').value === 'own') $('goalMin').focus(); };
+const ready = music => { $('begin').close(); begin(kind, $('title').value.trim(), goalMin(), music); };
 $('start').onclick = () => ready(false);
 function begin(kind, title, goal = 0, music = false) {
   Object.assign(S().last, { kind, [kind]: title, goal, music });
@@ -163,15 +169,16 @@ const api = { go, note: putNote, told, start: (k, t, g) => begin(k, t, g), begin
 function openTimer() {
   const r = S().running; setKind(r.kind); go('timer');
   $('tKind').textContent = r.title || KINDS[r.kind].name;
-  $('tGoal').textContent = r.goal ? `めやす ${r.goal}分` : '';
+  $('tGoal').textContent = r.goal ? `めやす ${r.goal}分` : ''; dial.open($('rose'), r.goal);
   reached = !!r.goal && elapsed(r) >= r.goal * 60000;
   ch.pose(); say(r.pausedAt ? 'pause' : running(), 'tLine'); paused(); tick(); awake(!r.pausedAt);
 }
 function paused() { const p = !!S().running?.pausedAt; document.body.classList.toggle('paused', p); $('pause').textContent = p ? 'つづける' : 'ひと休み'; $('tMore').replaceChildren(...(S().running ? run('timer', S().running, api) : [])); movie.at(view, p); }
 function tick() {
   const r = S().running; if (!r || view !== 'timer') return;
-  const e = elapsed(r), s = Math.max(0, Math.floor(e / 1000)), two = n => String(n).padStart(2, '0');
-  $('tTime').textContent = s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
+  const e = elapsed(r), s = Math.max(0, Math.floor(e / 1000)), two = n => String(n).padStart(2, '0'), hms = s => s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
+  const left = r.goal && on(dial) ? r.goal * 60 - s : 0;   // 残りを見せるのは、めやすに着くまで。その後は、計った時間に戻る
+  $('tLead').textContent = left > 0 ? 'あと' : ''; $('tTime').textContent = hms(left > 0 ? left : s); $('tTime').classList.toggle('long', $('tTime').textContent.length > 5); dial.turn(r.goal * 60000 - e);
   rose.light(e); LOOK.art?.tick?.(e, $('tTime').textContent, r.goal);
   if (r.goal && !reached && e >= r.goal * 60000) { reached = true; say('goal', 'tLine'); cutIn('goal'); }
 }
@@ -257,14 +264,14 @@ $('paste').onclick = async () => {
     diary.keep(cur, $('note').value); if (putNote(cur, t)) $('msg').textContent = '貼り付けました。';
   } catch { $('msg').textContent = '貼り付けできませんでした。欄を長押しして「ペースト」を選んでください。'; }
 };
-async function getWx(d) {
+async function getWx(d, again) {
   const show = t => { if (view === 'home') $('hWx').textContent = t; else if (d === cur) $('wx').textContent = t; };
   show('天気を取得中…');
-  try { const w = await weather(d); st.day(d).wx = w; st.save(); if (view === 'home') home(); else if (view === 'log' && d === cur) refresh(); } catch (e) { show(e.message); }
+  try { const w = await weather(d, again); st.day(d).wx = w; st.save(); if (view === 'home') home(); else if (view === 'log' && d === cur) refresh(); } catch (e) { show(e.message); }
 }
 $('wxBtn').onclick = () => getWx(cur);
-$('hWx').onclick = () => getWx(realDay());
-function autoWx(d) { const w = S().days[d]?.wx; if (!(w && Date.now() - w.at < 3 * 3600e3)) getWx(d); }
+$('hWx').onclick = () => getWx(realDay(), true);   // ホームの天気を押した時だけ、場所を測り直す
+function autoWx(d) { if (!place()) return; const w = S().days[d]?.wx; if (!(w && Date.now() - w.at < 3 * 3600e3)) getWx(d); }
 function calendar() {
   const [y, m] = cur.split('-').map(Number), n = new Date(y, m, 0).getDate(), t = today(), out = [];
   $('calT').textContent = `${y}年${m}月`;
@@ -361,7 +368,7 @@ for (const d of document.querySelectorAll('.dock')) dock.observe(d);
 LOOK.init?.({ today }); for (const e of document.querySelectorAll('[data-who]')) e.textContent = LOOK.who;
 rose.build($('rose').querySelector('svg'));
 rv.init(api); plan.init(api); $('toReview').onclick = () => go('review');
-setKind(kind); $('goal').value = S().last.goal || '0';
+setKind(kind); setGoal(Number(S().last.goal) || 0);
 // iOSのホーム画面アプリは、画面がステータスバーの分だけ短くなり、下に描けない帯が残ることがある。帯が下の余白を兼ねるので、余白を二重に取らない
 const strip = () => { const gap = (navigator.standalone || matchMedia('(display-mode:standalone)').matches) && innerHeight > innerWidth ? screen.height - innerHeight : 0; document.documentElement.classList.toggle('strip', gap > 20 && gap < 80); };
 // iOSのホーム画面アプリは、向きを変えた後に画面全体が上下にずれたまま戻らないことがある。大きさが落ち着くまで何度か測り直し、ずれを戻す。文字の入力中と拡大中は触らない
