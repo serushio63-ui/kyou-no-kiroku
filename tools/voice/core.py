@@ -8,7 +8,7 @@ BASE = {
     "vault": "", "note": "diary/log/{Y}/{D}.md",   # アプリの設定「保存先」と同じにする
     "model": "large-v3", "language": "ja", "threads": 0,
     "claude_model": "sonnet", "day_starts": 4,      # 朝4時までは前の日（アプリと同じ）
-    "make_note_after_hours": 30,                    # アプリからノートが届かない時に、自分でノートを作るまでの時間
+    "settle_minutes": 10,                           # 起きてからノートを作るまで待つ時間。iPhoneで先に作ったノートがiCloudから届く前に、もう1つ作らないため
     "guard_days": 14, "keep_audio_days": 7,
 }
 START, END = "%%録音ここから（自動で入れ直すので、この目印は消さない）%%", "%%録音ここまで%%"
@@ -193,6 +193,15 @@ def put_block(text, body):
     crlf = "\r\n" in text; t = text.replace("\r\n", "\n"); new = f"{START}\n{body}\n{END}"
     t = t[:m.start()] + new + t[m.end():] if (m := MARK.search(t)) else t.rstrip("\n") + f"\n\n{new}\n" if t.strip() else new + "\n"
     return t.replace("\n", "\r\n") if crlf else t
+def stub(day): return f"---\ndate: {day}\n---\n"
+def lift(text, day):
+    """先に作ったノートへアプリが「追記」で送ると、頭の欄（date など）が途中に入る。一番上へ移す"""
+    t = text.replace("\r\n", "\n"); top = stub(day)
+    if not t.startswith(top): return text
+    m = re.search(rf"^---\ndate: {day}\n(?:[\w-]+:.*\n|  - .*\n)*---\n", t[len(top):], re.M)
+    if not m: return text
+    rest = t[len(top):]; t = m[0] + rest[:m.start()] + rest[m.end():].lstrip("\n")
+    return t.replace("\n", "\r\n") if "\r\n" in text else t
 def read_note(p):
     with open(p, encoding="utf-8", newline="") as f: return f.read()
 def write_note(p, old, new):
@@ -217,7 +226,7 @@ class Work:
         self.cfg, self.show, self.ask = config(), show, ask
         self.s = {"files": {}, "days": {}, "devices": {}, **read_json("state.json", {})}
         self.ears = ears or Ears(self.cfg); self.jobs = []; self.lock = threading.Lock()
-        self.paused = self.quit = False; self.retry = self.guarded = 0; self.error = ""
+        self.paused = self.quit = False; self.retry = self.guarded = self.up = self.beat = 0; self.error = ""
     def save(self): write_json("state.json", self.s)
     def give(self, *job):
         with self.lock: self.jobs.append(job)
@@ -241,6 +250,7 @@ class Work:
     def transcribe(self, key, f):
         left, t0 = len(self.waiting()), time.time()
         def tell(sec):
+            self.watch_notes()   # 長い文字起こしの間に日付が変わっても、ノートを作る
             p = min(1, sec / (f["sec"] or 1)); self.show(text=f"文字起こし中：{f['start'][5:16].replace('T', ' ').replace('-', '/')} の録音（残り{left}本）", part=p)
         self.show(text="文字起こしの準備中", part=0)
         try: segs = self.ears.hear(f["local"], tell, lambda: self.paused or self.quit)
@@ -270,45 +280,58 @@ class Work:
         for f in new: f["summed"] = True
         self.save()
     def sum_day(self, day, ls):
-        d = self.s["days"].setdefault(day, {"files": [], "block": "", "edited": False}); self.look(day, d)
-        fresh = [x for x in ls if x[2] not in d["files"]]; use = fresh if d["edited"] else ls; f = lambda xs: [f"{t:%H:%M} {s}" for t, s, _ in xs]
+        d = self.s["days"].setdefault(day, {"files": [], "block": ""}); use = [x for x in ls if x[2] not in d["files"]]; f = lambda xs: [f"{t:%H:%M} {s}" for t, s, _ in xs]
         os.makedirs(os.path.join(HOME, "text"), exist_ok=True)
         with open(os.path.join(HOME, "text", f"{day}.txt"), "w", encoding="utf-8") as o: o.write("\n".join(f(ls)) + "\n")
         if sum(len(s) for _, s, _ in use) >= 30:
             self.show(text=f"{day[5:].replace('-', '/')} のまとめを書いています", part=None)
-            new = summarize(day, f(use), self.cfg, self.ask)
-            self.look(day, d)   # まとめを待つ間に本人が直していたら、その文を残す
-            d["block"] = f"{d['block']}\n\n### あとから届いた録音\n{re.sub(r'^###', '####', new, flags=re.M)}" if d["edited"] else f"## 録音から\n{new}"
+            new = summarize(day, f(use), self.cfg, self.ask); self.look(day, d)   # 前の分は書き直さず、下に足す。手で直した文もそのまま
+            a, b = f"{use[0][0]:%H:%M}", f"{use[-1][0]:%H:%M}"
+            d["block"] = (d["block"] or "## 録音から") + f"\n\n### {a if a == b else f'{a}〜{b}'}\n" + re.sub(r"^###(?=\s)", "####", new, flags=re.M)
             d["dirty"] = True; d.setdefault("at", time.time())
         d["files"] = sorted({k for *_, k in ls}); self.save()
 
     def look(self, day, d):
         """ノートの自分の段落が手で直されていたら、直した文のほうを正しい物として覚える"""
         p = note_path(day, self.cfg)
-        if d.get("dirty") or not os.path.exists(p): return
-        b = block_of(read_note(p))
-        if b is not None and b != d["block"]: d.update(block=b, edited=True); self.save()
+        if not os.path.exists(p): return
+        b = block_of(read_note(p)); was = d.get("wrote")
+        if b is None or was is None or b == was: return
+        more = d["block"][len(was):] if d["block"].startswith(was) else ""   # まだノートに書いていない分
+        d["block"], d["wrote"] = b + more, b; self.save()
+    def settled(self):
+        """起きたまま、しばらくたったか（眠っていた間は guard が呼ばれないので、間が空く）"""
+        now = time.time()
+        if now - self.beat > 300: self.up = now
+        self.beat = now; return now - self.up >= self.cfg["settle_minutes"] * 60
     def guard(self):
-        """まとめをノートへ入れる。アプリが上書きして消えていたら、入れ直す"""
+        """今日のノートを先に作り、まとめを入れる。アプリが上書きして消えていたら、入れ直す"""
+        ok = self.settled()
         if not os.path.isdir(self.cfg["vault"]): return
-        since = f"{dt.date.today() - dt.timedelta(days=self.cfg['guard_days']):%Y-%m-%d}"
-        for day, d in self.s["days"].items():
-            if "at" not in d or day < since and not d.get("dirty"): continue
+        today = f"{dt.date.today():%Y-%m-%d}"; since = f"{dt.date.today() - dt.timedelta(days=self.cfg['guard_days']):%Y-%m-%d}"
+        for day in sorted({today, *self.s["days"]}):
+            d = self.s["days"].get(day) or {}; mine = "at" in d
+            if day < since and not d.get("dirty") or day != today and not mine: continue
             try:
                 p = note_path(day, self.cfg)
                 # iCloudがまだ下ろしていない時の古い目印（.名前.icloud）があれば、無いものと決めつけない
                 if os.path.exists(os.path.join(os.path.dirname(p), f".{os.path.basename(p)}.icloud")): continue
                 if not os.path.exists(p):
-                    if time.time() - d["at"] > self.cfg["make_note_after_hours"] * 3600 and write_note(p, None, f"---\ndate: {day}\n---\n\n" + put_block("", d["block"])): d["dirty"] = False; self.save()
+                    if ok and write_note(p, None, stub(day) + ("\n" + put_block("", d["block"]) if mine else "")):
+                        log("ノートを作成", day)
+                        if mine: d.update(dirty=False, wrote=d["block"]); self.save()
                     continue
                 if time.time() - os.path.getmtime(p) < 20: continue   # 書いている途中かもしれない
-                self.look(day, d); old = read_note(p); b = block_of(old)
-                if b == d["block"]:
-                    if d.get("dirty"): d["dirty"] = False; self.save()
-                elif write_note(p, old, put_block(old, d["block"])):
-                    first = d.get("dirty"); d["dirty"] = False; self.save(); log("ノートへ", day)
+                if mine: self.look(day, d)
+                old = read_note(p); new = lift(old, day)
+                if mine and block_of(new) != d["block"]: new = put_block(new, d["block"])
+                if new != old and not write_note(p, old, new): continue
+                if mine and (d.get("dirty") or d.get("wrote") != d["block"]):
+                    first = d.get("dirty"); d.update(dirty=False, wrote=d["block"]); self.save(); log("ノートへ", day)
                     if first: self.show(say=f"{day[5:].replace('-', '/')} のノートに、録音のまとめを入れました")
             except (OSError, UnicodeError) as e: log("ノート", day, repr(e))
+    def watch_notes(self):
+        if time.time() - self.guarded > 60: self.guarded = time.time(); self.guard()
     def tidy(self):
         for f in self.s["files"].values():
             if f["status"] == "done" and f.get("local") and time.time() - f["at"] > self.cfg["keep_audio_days"] * 86400:
@@ -326,7 +349,7 @@ class Work:
                 for s in job[1]: self.s["devices"][s] = "no"
                 self.save()
             return True
-        if time.time() - self.guarded > 60: self.guarded = time.time(); self.guard(); self.tidy()
+        self.watch_notes(); self.tidy()
         if self.paused: self.show(text="止めています", part=0); return False
         if w := self.waiting(): self.transcribe(*w[0]); return True
         self.ears.rest()
@@ -337,6 +360,6 @@ class Work:
                     self.retry = time.time() + 1800; self.error = str(e)[:150]; log("まとめ", day, repr(e)); self.show(say=f"まとめを書けませんでした。30分後にやり直します。{self.error}")
                 return True
         unsent = [d for d, x in self.s["days"].items() if x.get("dirty")]
-        self.show(text="まとめは後でやり直します：" + self.error if self.error else f"まとめ済み。アプリから {unsent[-1][5:].replace('-', '/')} のノートが届くのを待っています" if unsent else "録音機がつながるのを待っています", part=0)
+        self.show(text="まとめは後でやり直します：" + self.error if self.error else f"まとめ済み。{unsent[-1][5:].replace('-', '/')} のノートに入れる所です" if unsent else "録音機がつながるのを待っています", part=0)
         return False
     def busy(self): return bool(self.jobs or (self.waiting() and not self.paused))
