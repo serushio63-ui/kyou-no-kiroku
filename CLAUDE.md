@@ -43,6 +43,7 @@ iPhone用の記録アプリ。ビルド無しの静的ページ（ES modules）�
 | 弁理士アプリ（benrishi-tanto）から勉強時間を受け取る | 受け取りと数え方は `js/feed.js`（1日1件、id は `benrishi-日付`。タイマーとの重なりを引く）、設定の画面は `js/features/patent.js`、間隔は `js/config.js` の `FEED`。開くボタンは置かない（iPhoneでは学習記録が別の画面になる。実機で確認済み）。預かる所は `js/gcal.js` のスクリプトの `put`・`take`・`door`。`put` の `from` は `study` と、これから使う `health` |
 | 残り時間の円（めやすのあるタイマー。1周の長さ、扇、目盛り） | `js/features/dial.js`。置き場所と色は各 css の `#dial`、中央の軸の大きさは見た目の `knob`（無ければ中央に時間の文字を置く）。「あと」と残りの数字は `js/app.js` の `tick` |
 | めやすの時間（並びと、分の手入力） | 並びは `index.html` の `#goal`、手入力は `js/app.js` の `goalMin` と `setGoal` |
+| 録音を文字起こしして、同じ日のノートに入れる（Windowsのパソコン側） | `tools/voice/`。中身は `core.py`（取り込み、Whisper、Claude Codeでのまとめ、ノート）、窓は `app.py`、入れ方は `setup.bat`。アプリが丸ごと上書きして消えるので、パソコン側が目印 `%%録音ここから…%%` の間だけを入れ直す。目印の形は変えない（前に入れた段落を見つけられなくなる）。部品の版は `setup.bat` で固定（av は16以降だと動かない恐れ。19で失敗を確認）。テストは `python3 tests/voice_test.py` |
 | 天気と位置情報 | `js/weather.js`。場所は端末の `kiroku-place` にだけ控え、同期にもバックアップにもリポジトリにも入れない。自動の取得は控えだけを使い、許可を聞くのは押した時だけ（iPhoneは開くたびに聞き直すため） |
 | 大きさ・位置・色 | `css/style.css`（見出しコメントで検索） |
 | 起動の速さ、圏外、新しい版への入れ替え | `sw.js`（端末の控えからすぐ開き、新しい版は裏でひとそろい集めてから入れ替える。ファイルの一覧は無く、`index.html` から読み込みをたどるので、足す時に書く物は無い）と `js/app.js` の「起動」。絵・動く絵・音はホームを出した後に読む。起動の途中に `await` を足してホームを待たせない。テストは `tests/boot.tests.js` |
